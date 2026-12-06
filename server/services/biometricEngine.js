@@ -27,7 +27,10 @@ export function verifyBiometric(payload) {
     const worker = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     let output = ''
     const timer = setTimeout(() => worker.kill(), 45_000)
-    worker.on('error', () => reject(new BiometricError('Biometric Python service is unavailable.', 'BIOMETRIC_UNAVAILABLE', 503)))
+    worker.on('error', error => {
+      console.error('Biometric worker could not start:', error.code || error.name || 'spawn_error')
+      reject(new BiometricError('Biometric Python service is unavailable.', 'BIOMETRIC_UNAVAILABLE', 503))
+    })
     worker.stdout.on('data', data => { output += data.toString(); if (output.length > 250_000) worker.kill() })
     // Deliberately discard stderr: underlying OCR/model errors can contain sensitive material.
     worker.on('close', code => {
