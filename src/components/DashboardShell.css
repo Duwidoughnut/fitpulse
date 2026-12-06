@@ -1,0 +1,259 @@
+.dashboard-stage {
+  position: relative;
+  min-width: 0;
+  min-height: calc(100svh - 154px);
+}
+.dashboard-page-title {
+  display: contents;
+}
+.app .dashboard-accessible-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.fitpulse-tooltip {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  z-index: 4000;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 9px 12px;
+  border: 1px solid #3e3e47;
+  border-radius: var(--radius);
+  background: #26262c;
+  color: #fff;
+  box-shadow: 0 5px 16px #0003;
+  font: 600 13px/1.4 'Nunito', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.fitpulse-tooltip::after {
+  content: '';
+  position: absolute;
+  left: var(--tooltip-arrow);
+  width: 9px;
+  height: 9px;
+  background: #26262c;
+  transform: translateX(-50%) rotate(45deg);
+}
+.fitpulse-tooltip[data-placement='above']::after {
+  bottom: -5px;
+  border-right: 1px solid #3e3e47;
+  border-bottom: 1px solid #3e3e47;
+}
+.fitpulse-tooltip[data-placement='below']::after {
+  top: -5px;
+  border-left: 1px solid #3e3e47;
+  border-top: 1px solid #3e3e47;
+}
+.fitpulse-tooltip strong,
+.fitpulse-tooltip span {
+  display: block;
+}
+.fitpulse-tooltip span {
+  color: #e1e1e7;
+  font-size: 12px;
+}
+.app #fitpulse-sidebar .logo {
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--id);
+}
+.app #nav {
+  flex: 1;
+  min-height: 0;
+}
+.sidebar-section-label {
+  padding: 0 14px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sidebar-nav-group {
+  display: flex;
+  flex-direction: inherit;
+  flex-shrink: 0;
+  gap: inherit;
+}
+.sidebar-nav-group + .sidebar-nav-group {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--id);
+}
+.sidebar-theme-switch {
+  flex-shrink: 0;
+  width: 36px;
+  height: 22px;
+  margin-left: auto;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--card2);
+}
+.sidebar-theme-switch::after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 3px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.sidebar-theme-toggle[aria-checked='true'] .sidebar-theme-switch {
+  background: var(--orange);
+}
+.sidebar-theme-toggle[aria-checked='true'] .sidebar-theme-switch::after {
+  transform: translateX(14px);
+  background: var(--surface, #FAF5EC);
+}
+.sidebar-footer {
+  display: grid;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--id);
+}
+.sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sidebar-account .ib {
+  flex: 0 0 44px;
+  height: 44px;
+}
+.sidebar-account .sidebar-profile {
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  padding: 4px;
+  width: 100%;
+}
+.sidebar-profile-menu {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-profile-actions {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--id);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 4px 6px 16px var(--sd);
+  visibility: hidden;
+}
+.sidebar-profile-actions[data-placement] {
+  visibility: visible;
+}
+.sidebar-profile-actions[data-placement='below'] {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+.sidebar-profile .av {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+}
+.sidebar-profile-copy {
+  min-width: 0;
+}
+.sidebar-profile-copy b {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .app:not(.fitpulse-mobile) aside:not(.open) {
+    visibility: hidden;
+  }
+}
+.dashboard-content:not(.is-ready) {
+  visibility: hidden;
+}
+.dashboard-stage > .loading-overlay {
+  position: absolute;
+  align-items: start;
+  padding-top: min(10svh, 80px);
+}
+.dashboard-loading-status {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dashboard-placeholders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.dashboard-placeholders span {
+  min-height: 110px;
+  border-radius: var(--radius);
+  background: var(--card2);
+}
+.dashboard-placeholders span:first-child {
+  grid-column: 1 / -1;
+  min-height: 240px;
+}
+/* One fade, replayed by the key-driven remount of the content section. */
+.dashboard-content.is-ready:not(.skip-entrance) {
+  animation: dashboard-fade 180ms ease-out;
+}
+@keyframes dashboard-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The content fade handles chart visibility. */
+.dashboard-content .activity-bar {
+  animation: none;
+}
+
+.app .dashboard-overview {
+  min-height: 270px;
+  background-image:
+    linear-gradient(90deg, #f5f8fdf2, #f5f8fdc4 45%, #f5f8fd0a), var(--dashboard-day-image);
+  background-color: var(--card);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+[data-theme='dark'] .app .dashboard-overview {
+  background-image:
+    linear-gradient(90deg, #0a1f2ff2, #0a1f2fb8 45%, #0a1f2f14), var(--dashboard-night-image);
+}
+@media (max-width: 560px) {
+  .app:not(.admin-app) .dashboard-overview {
+    background-position: 60% center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-content.is-ready:not(.skip-entrance) {
+    animation: none;
+  }
+}
+@media (max-width: 639px) {
+  .dashboard-placeholders {
+    gap: 12px;
+  }
+  .dashboard-placeholders span:first-child {
+    min-height: 140px;
+  }
+}

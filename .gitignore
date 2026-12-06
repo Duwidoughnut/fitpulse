@@ -1,0 +1,18 @@
+node_modules/
+.venv/
+__pycache__/
+dist/
+server/data.json
+.env
+.env.*
+.env.example
+.env.fitpulse-test
+server/uploads/
+hardware/**/secrets.h
+hardware/**/.pio/
+*.password-backup-*
+# Local account and activity data
+data.json
+supabase/.temp/
+# Downloaded, licensed OpenCV face models (see server/biometrics/README.md)
+server/biometrics/models/*.onnx

@@ -1,0 +1,602 @@
+/* Match the member dashboard's restrained clay surfaces and spacing. */
+.app.admin-app {
+  --dashboard-gap: 16px;
+  --dashboard-padding: 16px;
+  min-width: 0;
+  --admin-shadow: rgba(64, 92, 135, 0.18);
+  --admin-highlight: rgba(255, 255, 255, 0.5);
+  --admin-inset: rgba(64, 92, 135, 0.1);
+  --enrollment-text: var(--text);
+  --enrollment-muted: var(--muted);
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--dashboard-gap);
+  padding: var(--dashboard-padding);
+}
+.admin-app .g2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Reminder rows must size to their content, not stretch to fill the page.
+   This applies on both the desktop page body and the mobile content area. */
+.app .notification-columns {
+  align-items: start;
+}
+.app .notification-columns > .card {
+  align-self: start;
+}
+.app .notification-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.notification-list li {
+  align-items: flex-start;
+  align-self: start;
+  gap: 18px;
+}
+.notification-list .record-delete-button {
+  margin-top: 2px;
+}
+.notification-row-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10px;
+}
+[data-theme='dark'] .admin-app {
+  --admin-shadow: rgba(0, 0, 0, 0.3);
+  --admin-highlight: rgba(255, 255, 255, 0.05);
+  --admin-inset: rgba(0, 0, 0, 0.2);
+}
+[data-theme='dark'] .admin-app .clay {
+  box-shadow:
+    5px 5px 12px var(--admin-shadow),
+    -2px -2px 6px var(--admin-highlight),
+    inset 1px 1px 3px var(--admin-highlight),
+    inset -2px -2px 4px var(--admin-inset);
+}
+.admin-app .clay {
+  border: 1px solid var(--id);
+  box-shadow:
+    6px 6px 18px var(--admin-shadow),
+    -3px -3px 10px var(--admin-highlight),
+    inset 2px 2px 4px var(--admin-highlight),
+    inset -2px -2px 6px var(--admin-inset);
+}
+.app.admin-app main {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  gap: var(--dashboard-gap);
+}
+.app.admin-app aside {
+  top: var(--dashboard-padding);
+  height: calc(100svh - var(--dashboard-padding) - var(--dashboard-padding));
+}
+.admin-app .dashboard-stage {
+  min-height: 0;
+}
+.admin-app #view {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--dashboard-gap);
+}
+.admin-app #view > .dashboard-overview {
+  margin-bottom: 0;
+}
+.admin-app #view > .activity-chart + .g2 {
+  align-items: start;
+  gap: var(--dashboard-gap);
+}
+.admin-app .card {
+  padding: 26px;
+}
+.admin-app .card h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.admin-app .member-mail-button {
+  grid-column: 2;
+  grid-row: 2;
+}
+.admin-app .admin-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--dashboard-gap);
+}
+.admin-app .admin-stats .stat {
+  container: admin-stat / inline-size;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  min-height: 90px;
+}
+.admin-app .admin-stats .stat > div {
+  flex: 1;
+}
+.admin-app .admin-stats .stat small {
+  margin-bottom: 4px;
+}
+.admin-app .admin-stats .stat b {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.admin-app .admin-stats .bub {
+  width: 36px;
+  height: 36px;
+}
+.admin-app .bub {
+  width: 46px;
+  height: 46px;
+  box-shadow:
+    inset 1px 1px 3px var(--admin-highlight),
+    inset -2px -2px 4px var(--admin-inset);
+}
+.admin-app .btn,
+.admin-app .ib {
+  box-shadow:
+    3px 3px 8px var(--admin-shadow),
+    inset 2px 2px 4px var(--admin-highlight);
+}
+.admin-app .btn:hover {
+  transform: translateY(-1px);
+}
+.admin-app .btn {
+  min-height: 44px;
+}
+.admin-app .clay-in {
+  border: 1px solid var(--id);
+  box-shadow:
+    inset 3px 3px 7px var(--admin-inset),
+    inset -2px -2px 5px var(--admin-highlight);
+}
+.admin-app .sbox {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  width: min(400px, 100%);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.admin-app .sbox input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  padding-block: 4px;
+}
+.admin-app .record-id {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.admin-app .table-secondary {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.admin-app .pill {
+  display: inline-block;
+  line-height: 1.5;
+}
+.admin-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.admin-app .admin-card-heading h2 {
+  margin: 0;
+}
+.admin-app .record-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-bottom: 22px;
+}
+.admin-app .record-section-heading h2 {
+  margin: 0;
+}
+.app.admin-app .admin-page-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--dashboard-gap);
+}
+.app.admin-app .admin-page-body .card:has(> .data-table),
+.app.admin-app .admin-page-body .data-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: auto;
+  overflow: visible;
+}
+.admin-page-body .card:has(> .data-table) > :not(.data-table),
+.admin-page-body :is(.table-toolbar, .record-pagination) {
+  flex: 0 0 auto;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) {
+  height: 100dvh;
+  min-height: 0;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) main {
+  height: 100%;
+  min-height: 0;
+}
+.app.admin-app.dashboard-page-fill:has(.data-table) :is(main, .dashboard-stage, #view, .admin-page-body) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+@media (min-width: 1025px) {
+  .app.admin-app.dashboard-page-fill:has(.data-table) main {
+    min-height: 0;
+  }
+}
+.app.admin-app .admin-page-body > .g2 {
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.app.admin-app .admin-page-body .card {
+  min-height: 0;
+  overflow: auto;
+}
+.app.admin-app .admin-page-body .notification-columns > .card {
+  display: flex;
+  flex-direction: column;
+}
+.admin-page-body .notification-columns .record-section-heading {
+  flex: 0 0 auto;
+}
+.admin-page-body .notification-list {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.record-section-heading > div:first-child {
+  min-width: 0;
+}
+.record-section-heading p {
+  max-width: 560px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.record-section-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+.record-section-heading > .report-clear-button {
+  margin-left: auto;
+}
+.admin-card-heading > svg {
+  color: var(--orange);
+}
+.admin-summary {
+  display: grid;
+  gap: 4px;
+}
+.admin-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--id);
+}
+.admin-summary span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.admin-summary strong {
+  font-size: 22px;
+}
+.admin-list {
+  padding: 0;
+  list-style: none;
+}
+.admin-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--id);
+}
+.admin-list li > div {
+  min-width: 0;
+}
+.admin-list strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.admin-list small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.admin-empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding-block: 24px;
+  line-height: 1.6;
+}
+.admin-text-button {
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 12px;
+  min-height: 44px;
+  margin-top: 12px;
+}
+.admin-text-button:hover {
+  color: var(--orange);
+}
+.admin-app .modal-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.admin-app #mbody {
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+}
+.admin-app .ma .btn {
+  flex: 1;
+}
+.admin-app .mf {
+  margin-top: 18px;
+}
+.admin-app .set {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.admin-app .set input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--orange);
+}
+.dashboard-feedback {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--id);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  color: var(--text);
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.dashboard-feedback.is-error {
+  border-color: var(--red);
+}
+.dashboard-feedback button {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  font-size: 22px;
+  cursor: pointer;
+}
+.admin-app .report-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.admin-app .membership-reminder-status {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--id);
+}
+.admin-app .membership-reminder-status .form-help {
+  margin: 0;
+  line-height: 1.6;
+}
+.admin-app .report-toolbar .field {
+  flex: 1;
+  max-width: 400px;
+}
+.admin-app .member-record {
+  display: grid;
+  gap: 0;
+}
+.admin-app .member-record > div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--id);
+  font-size: 13px;
+}
+.admin-app .member-record dt {
+  color: var(--muted);
+}
+.admin-app .member-record dd {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.admin-app .member-profile-dialog {
+  width: min(760px, 100%);
+}
+.member-profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+  border-radius: var(--radius);
+  background: var(--card2);
+}
+.member-profile-summary > div {
+  min-width: 0;
+}
+.member-profile-summary .profile-name {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.member-profile-code {
+  display: block;
+  margin: 5px 0 10px;
+  color: var(--muted);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.member-profile-section {
+  margin-top: 26px;
+}
+.member-profile-section h3 {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.admin-app .member-profile-section .member-record > div {
+  grid-template-columns: minmax(85px, 0.4fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+}
+.admin-app .member-profile-section .member-record > div:last-child {
+  border: 0;
+}
+/* Use wide cards without scaling up their type or height. */
+@container admin-stat (min-width: 300px) {
+  .admin-app .admin-stats .stat > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .admin-app .admin-stats .stat small {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .admin-app .admin-stats .stat b {
+    flex-shrink: 0;
+    max-width: 60%;
+    text-align: right;
+  }
+}
+@media (max-width: 1200px) {
+  .admin-app .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1000px) {
+  .app.admin-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app.admin-app aside {
+    position: fixed;
+    left: var(--dashboard-padding);
+    bottom: var(--dashboard-padding);
+    width: min(280px, calc(100vw - var(--dashboard-padding) - var(--dashboard-padding)));
+    height: auto;
+    transform: translateX(-120%);
+    transition: transform 0.3s;
+  }
+  .app.admin-app aside.open {
+    transform: none;
+  }
+  .admin-app .ov.show {
+    display: block;
+  }
+  .admin-app #menuBtn {
+    display: grid;
+  }
+}
+@media (max-width: 760px) {
+  .admin-app .g2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .app.admin-app {
+    --dashboard-padding: 12px;
+  }
+  .admin-app .admin-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.admin-app aside,
+  .admin-app *,
+  .admin-app *::after {
+    animation: none;
+    transition: none;
+  }
+}
+.admin-app .webcam-qr {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.admin-app .webcam-qr video {
+  width: min(100%, 360px);
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--card2);
+  border-radius: var(--radius);
+}
+
+/* Keep action columns aligned with their controls in the refreshed tables. */
+.admin-app .data-table .table-actions-heading {
+  width: 1%;
+  min-width: 0;
+  padding-inline: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.admin-app .data-table td.acts {
+  width: 1%;
+  min-width: 0;
+  max-width: none;
+  padding: 12px;
+  white-space: nowrap;
+}
+.admin-app .data-table .table-cell-actions {
+  width: max-content;
+  margin-inline: auto;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+.admin-app .data-table .table-cell-actions > button {
+  flex-shrink: 0;
+}
+.admin-app .member-record-actions .report-icon-button {
+  width: 44px;
+  height: 44px;
+}

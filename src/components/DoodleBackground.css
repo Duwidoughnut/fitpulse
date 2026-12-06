@@ -1,0 +1,87 @@
+/* Keep the artwork within this page's stacking context and below all controls. */
+#login.login-with-doodles {
+  position: relative;
+  isolation: isolate;
+}
+
+.login-doodle-background {
+  --login-doodle-stroke: var(--navy);
+  --login-doodle-accent: var(--orange);
+  --login-doodle-opacity: 0.12;
+  --login-doodle-bloom: color-mix(in srgb, var(--orange) 17%, transparent);
+  --login-doodle-wash: color-mix(in srgb, var(--gold) 15%, transparent);
+  --login-doodle-base-start: #e8edf4;
+  --login-doodle-base-end: #d8e1ec;
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 15% 12%, var(--login-doodle-wash), transparent 58%),
+    radial-gradient(ellipse at 94% 82%, var(--login-doodle-bloom), transparent 55%),
+    linear-gradient(138deg, var(--login-doodle-base-start), var(--login-doodle-base-end));
+}
+
+[data-theme='dark'] .login-doodle-background {
+  --login-doodle-stroke: var(--gold);
+  --login-doodle-accent: var(--orange);
+  --login-doodle-opacity: 0.14;
+  --login-doodle-bloom: transparent;
+  --login-doodle-wash: color-mix(in srgb, var(--red) 11%, transparent);
+  --login-doodle-base-start: var(--navy);
+  --login-doodle-base-end: #080f18;
+}
+
+/* The mask quiets the artwork across the form's side of the desktop layout. */
+.login-doodle-background__art {
+  display: block;
+  mask-image: radial-gradient(ellipse at 68% 50%, rgb(0 0 0 / 72%), black 68%);
+}
+
+.login-doodle-background .doodle-mark {
+  fill: none;
+  stroke: var(--login-doodle-stroke);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: var(--login-doodle-opacity);
+}
+
+.login-doodle-background .doodle-mark--accent {
+  stroke: var(--login-doodle-accent);
+}
+
+
+/* Translucent surfaces preserve the existing card layout and soften the line art underneath. */
+#login.login-with-doodles .hero,
+#login.login-with-doodles .lform {
+  background-color: color-mix(in srgb, var(--card) 80%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+#login.login-with-doodles .lform {
+  background-color: color-mix(in srgb, var(--card) 88%, transparent);
+}
+
+@media (max-width: 560px) {
+  .login-doodle-background__art {
+    mask-image: radial-gradient(ellipse at 50% 32%, rgb(0 0 0 / 72%), black 76%);
+  }
+
+}
+
+/* Dashboard panels sit above the same quiet, seamless gym artwork as sign-in. */
+.app:has(> .login-doodle-background) {
+  position: relative;
+  isolation: isolate;
+}
+.app > .login-doodle-background {
+  --login-doodle-opacity: .24;
+  background: #e4e7ea;
+}
+[data-theme='dark'] .app > .login-doodle-background {
+  --login-doodle-opacity: .3;
+  background: #06141d;
+}

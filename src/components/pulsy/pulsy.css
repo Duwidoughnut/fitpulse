@@ -1,0 +1,580 @@
+/* Pulsy: a clay robot launcher, greeting and listing-chat window.
+   Everything uses the FitPulse tokens so light and dark stay readable. */
+
+.pulsy {
+  --pulsy-popup-left: auto;
+  --pulsy-popup-right: 0px;
+  --pulsy-popup-top: auto;
+  --pulsy-popup-bottom: calc(100% + 10px);
+  position: fixed;
+  z-index: 65;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  width: 72px;
+  height: 72px;
+  color: var(--text);
+}
+
+/* On a phone clear the bottom navigation bar and the browser safe area. */
+@media (max-width: 639px) {
+  .pulsy {
+    right: calc(12px + var(--safe-right));
+    bottom: calc(84px + var(--safe-bottom));
+  }
+}
+
+/* On a dashboard with a sidebar the launcher sits at the bottom of it. */
+@media (min-width: 640px) {
+  body:has(#fitpulse-sidebar) .pulsy {
+    --pulsy-popup-left: 0px;
+    --pulsy-popup-right: auto;
+    right: auto;
+    left: calc(18px + var(--safe-left));
+  }
+  body:has(#fitpulse-sidebar) .sidebar-footer {
+    padding-bottom: 78px;
+  }
+}
+
+.pulsy[hidden],
+body:has(dialog.experience-modal[open]) .pulsy {
+  display: none;
+}
+
+.pulsy button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pulsy button:focus-visible,
+.pulsy [role='button']:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Pulsy bot gets clay treatment (req 3). */
+.pulsy-launcher {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--clay-shadow, 4px 4px 10px var(--sd), -3px -3px 8px var(--sl), inset 2px 2px 4px var(--il), inset -2px -2px 5px var(--id));
+  touch-action: none;
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.pulsy.is-dragging .pulsy-launcher {
+  cursor: grabbing;
+}
+.pulsy.is-disabled .pulsy-launcher .pulsy-art {
+  opacity: 0.55;
+}
+.pulsy:has(.pulsy-launcher:hover):not(.is-dragging):not(.is-attention) {
+  transform: translateY(-2px);
+}
+.pulsy-launcher:hover .pulsy-art {
+  filter: drop-shadow(0 2px 3px rgba(42, 53, 80, 0.22));
+}
+.pulsy-launcher:active {
+  box-shadow: inset 2px 2px 5px var(--id);
+}
+
+.pulsy-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: center 88%;
+}
+.pulsy-expression {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.pulsy-expression[data-active='true'] {
+  opacity: 1;
+}
+
+.pulsy-badge {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 3px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff8ef;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pulsy.is-urgent .pulsy-launcher {
+  animation: pulsy-urgent 1.8s ease-in-out infinite;
+}
+@keyframes pulsy-urgent {
+  50% { transform: translateY(-4px); }
+}
+/* Short attention bounce/pulse on new events (req 4). */
+.pulsy.is-attention {
+  animation: pulsy-attention 0.55s ease;
+}
+@keyframes pulsy-attention {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-4px); }
+  60% { transform: translateY(0); }
+}
+/* Pulsy off: hide robot, keep popup messages (req 4). */
+.pulsy.is-disabled {
+  width: 0;
+  height: 0;
+}
+.pulsy.is-disabled .pulsy-toast {
+  pointer-events: auto;
+  position: fixed;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  left: auto;
+  width: min(300px, calc(100vw - 32px));
+}
+@media (max-width: 639px) {
+  .pulsy.is-disabled .pulsy-toast {
+    bottom: calc(84px + var(--safe-bottom));
+  }
+}
+
+/* Greeting: navy bubble with a small tail, never intercepts clicks. */
+.pulsy-greeting {
+  position: absolute;
+  left: var(--pulsy-popup-left);
+  right: var(--pulsy-popup-right);
+  top: var(--pulsy-popup-top);
+  bottom: var(--pulsy-popup-bottom);
+  width: max-content;
+  max-width: min(280px, calc(100vw - 40px));
+  padding: 10px 13px;
+  border-radius: var(--radius) var(--radius) var(--radius) 4px;
+  background: var(--navy);
+  box-shadow: 0 10px 24px rgba(0, 20, 40, 0.22);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+  animation: pulsy-greet-in 300ms ease-out both;
+}
+.pulsy-greeting::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 12px;
+  border: 7px solid transparent;
+  border-top-color: var(--navy);
+}
+.pulsy-greeting strong,
+.pulsy-greeting span {
+  display: block;
+}
+.pulsy-greeting span {
+  opacity: 0.88;
+}
+.pulsy-greeting.is-leaving {
+  animation: pulsy-greet-out 300ms ease-in both;
+}
+@keyframes pulsy-greet-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes pulsy-greet-out {
+  to { opacity: 0; transform: translateY(6px); }
+}
+
+/* Short-lived toast for important items while the chat window is closed. */
+.pulsy-toast {
+  position: absolute;
+  left: var(--pulsy-popup-left);
+  right: var(--pulsy-popup-right);
+  top: var(--pulsy-popup-top);
+  bottom: var(--pulsy-popup-bottom);
+  width: min(300px, calc(100vw - 40px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--id);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 12px 28px var(--sd);
+  text-align: left;
+  animation: pulsy-toast-in 190ms ease-out;
+  transition: opacity 300ms ease;
+}
+.pulsy-toast.is-leaving { opacity: 0; pointer-events: none; }
+@keyframes pulsy-toast-in { from { opacity: 0; } }
+.pulsy-toast .pulsy-art {
+  width: 34px;
+  flex: 0 0 34px;
+}
+.pulsy-toast strong {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.pulsy-toast small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Chat window, anchored above the launcher. */
+.pulsy-bubble {
+  position: fixed;
+  z-index: 66;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 4px 12px 8px;
+  border: 1px solid var(--id);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--clay-shadow, 0 14px 36px var(--sd), inset 1px 1px 2px var(--il));
+  animation: pulsy-pop 190ms ease-out;
+}
+
+.pulsy-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding-block: 4px;
+}
+.pulsy-header .pulsy-art {
+  width: 52px;
+  flex: 0 0 52px;
+}
+.pulsy-header-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pulsy-online {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2e9e5b;
+  flex: 0 0 8px;
+}
+.pulsy-header-actions {
+  display: flex;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.pulsy-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+}
+.pulsy-icon-btn:hover {
+  background: var(--card2);
+}
+.pulsy-close {
+  font-size: 24px;
+  line-height: 1;
+}
+.pulsy-close:hover {
+  color: var(--ui-error);
+}
+
+.pulsy-summary {
+  margin: 0 0 6px;
+  padding: 6px 9px;
+  border-radius: var(--radius);
+  background: var(--card2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pulsy-list {
+  min-height: 60px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pulsy-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pulsy-date::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--id);
+}
+
+.pulsy-greeting-row {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pulsy-message {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 9px;
+  padding: 8px 8px 8px 9px;
+  margin-bottom: 6px;
+  border: 1px solid var(--id);
+  border-left: 3px solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--card2);
+  cursor: pointer;
+}
+.pulsy-message:hover {
+  border-color: var(--orange);
+}
+.pulsy-message[data-tone='success'] { border-left-color: #2e9e5b; }
+.pulsy-message[data-tone='error'] { border-left-color: var(--red); }
+.pulsy-message[data-tone='warning'] { border-left-color: var(--orange); }
+.pulsy-message[data-kind='member'] { border-left-color: #2e9e5b; }
+.pulsy-message[data-kind='expired'] { border-left-color: var(--red); }
+.pulsy-message[data-kind='expiring'] { border-left-color: var(--orange); }
+.pulsy-message[data-read='false'] { background: var(--card); }
+.pulsy-message .pulsy-art {
+  width: 46px;
+  flex: 0 0 46px;
+  align-self: start;
+}
+.pulsy-msg-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pulsy-msg-text {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.pulsy-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pulsy-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange);
+  flex: 0 0 7px;
+}
+.pulsy-chip,
+.pulsy-renew {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--id);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pulsy-chip:hover,
+.pulsy-renew:hover {
+  border-color: var(--orange);
+}
+.pulsy-renew {
+  min-height: 28px;
+  border-color: var(--red);
+  color: var(--red);
+}
+.pulsy-names {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.pulsy-typing {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pulsy-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: pulsy-dots 1s ease-in-out infinite;
+}
+.pulsy-typing i:nth-child(2) { animation-delay: 150ms; }
+.pulsy-typing i:nth-child(3) { animation-delay: 300ms; }
+@keyframes pulsy-dots {
+  50% { opacity: 0.25; transform: translateY(-2px); }
+}
+
+.pulsy-list-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 6px;
+  border-bottom: 1px solid var(--id);
+}
+.pulsy-link {
+  min-height: 32px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink, var(--text));
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pulsy-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 0;
+}
+.pulsy-tabs button {
+  flex: 1;
+  min-height: 36px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pulsy-tabs button[aria-pressed='true'] {
+  background: var(--card2);
+  color: var(--text);
+}
+
+.pulsy-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--id);
+}
+.pulsy-footer .pulsy-link {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Small pieces reused by the settings and delete-error surfaces. */
+.pulsy-notification-button {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.pulsy-notification-button .pulsy-badge {
+  top: -4px;
+  right: -3px;
+}
+.pulsy-delete-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pulsy-delete-error .pulsy-art {
+  width: 34px;
+  flex: 0 0 34px;
+}
+.pulsy-preference p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Per-message delete (req 5). */
+.pulsy-delete-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: 0 0 44px;
+}
+.pulsy-delete-btn:hover { color: var(--red); background: var(--card2); }
+.pulsy-delete-btn:focus-visible { outline: 2px solid var(--ui-action-red); outline-offset: 2px; }
+.pulsy-message.is-removing {
+  animation: pulsy-remove 0.22s ease forwards;
+  pointer-events: none;
+}
+@keyframes pulsy-remove {
+  to { opacity: 0; transform: translateX(16px); max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
+}
+.pulsy-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--card2);
+  font-size: 12px;
+}
+.pulsy-undo .pulsy-link { min-height: 44px; padding: 2px 4px; }
+
+@keyframes pulsy-pop {
+  from { opacity: 0; transform: scale(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsy,
+  .pulsy *,
+  .pulsy *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

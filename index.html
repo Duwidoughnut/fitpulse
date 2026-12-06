@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Let the mobile dashboard pad around device cutouts and the home indicator. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="FitPulse gym membership and attendance management" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="./fitpulse-logo.svg" />
+    <script>
+      // Set the <html> data-theme before first paint so the auth screens never
+      // flash the wrong colors. Uses the saved choice or the system preference.
+      ;(function () {
+        try {
+          var theme = localStorage.getItem('fitpulse-theme')
+          if (theme !== 'light' && theme !== 'dark') {
+            theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+          }
+          document.documentElement.setAttribute('data-theme', theme)
+        } catch (error) {
+          // localStorage can be unavailable in some embedded browsers — ignore.
+        }
+      })()
+    </script>
+    <title>FitPulse | Stronger every day</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Load the pinned UMD global before React creates analytics canvases. -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

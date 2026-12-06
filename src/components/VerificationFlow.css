@@ -1,0 +1,235 @@
+/* Scoped to Create Member and facial login; the rest of FitPulse retains its styling. */
+.admin-app .fitpulse-onboarding-dialog,
+#login .fitpulse-face-login-dialog {
+  width: min(640px, 100%);
+  max-width: 100%;
+  padding: clamp(20px, 4vw, 30px);
+  --dialog-surface: var(--surface, #FAF5EC);
+  --dialog-ink: #0d2949;
+  --text: var(--dialog-ink);
+  --muted: #446381;
+  background: var(--dialog-surface);
+  color: var(--dialog-ink);
+  color-scheme: light;
+  border-radius: var(--radius);
+}
+.admin-app .fitpulse-onboarding-dialog .mh,
+#login .fitpulse-face-login-dialog .mh { margin-bottom: 3px; align-items: start; }
+.admin-app .fitpulse-onboarding-dialog .mh h2,
+#login .fitpulse-face-login-dialog .mh h2 { font-size: clamp(20px, 4vw, 27px); font-weight: 800; letter-spacing: -.02em; color: #082746; }
+.admin-app .fitpulse-onboarding-dialog .dialog-close,
+#login .fitpulse-face-login-dialog .dialog-close { background: var(--surface, #FAF5EC); color: #0d2949; border: 1px solid #cbd9eb; border-radius: var(--radius); box-shadow: none; }
+.fp-verification-dialog .fp-verification-subtitle { font-size: 13px; line-height: 1.45; color: #294766; font-weight: 650; margin: 0 0 19px; }
+.fp-verification-progress { display: flex; gap: 8px; padding-bottom: 19px; margin: 0; }
+.fp-verification-progress-item { min-width: 0; flex: 1 1 0; color: #24425f; font-weight: 800; font-size: 13px; line-height: 1.55; }
+.fp-verification-progress-item .fp-verification-track { height: 5px; border-radius: var(--radius); background: #c6d5e6; margin-bottom: 8px; }
+.fp-verification-progress-item.is-current { color: #b43a11; }
+.fp-verification-progress-item.is-current .fp-verification-track { background: #de400a; }
+.fp-verification-progress-item.is-complete { color: #0f3253; }
+.fp-verification-progress-item.is-complete .fp-verification-track { background: #102d4c; }
+.fp-verification-progress-item span { display: block; color: inherit; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.fp-verification-content { display: grid; gap: 12px; margin: 0; }
+.fp-verification-content h3 { margin: 1px 0 2px; color: #0c294a; font-size: 16px; font-weight: 850; }
+.fp-verification-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.fp-verification-form-grid .fp-form-grid-span { grid-column: 1 / -1; }
+.fp-verification-dialog .field { font-size: 12px; color: #0a2a4b; font-weight: 760; gap: 6px; min-width: 0; }
+
+/*********************Details Form*****************************/
+.fp-verification-dialog .field .clay-in { box-shadow: none; border: 1px solid #0d2b48; border-radius: var(--radius); padding: 11px 12px; background: var(--surface, #FAF5EC); color: #0d2b48; font-size: 14px; min-height: 43px; }
+/*********************Details Form End****************************/
+
+.fp-verification-dialog .field .clay-in::placeholder,
+.fp-verification-dialog .field .clay-in::-webkit-input-placeholder { color: #000 !important; opacity: 1 !important; }
+.fp-verification-dialog .field .clay-in:focus { outline: 2px solid #d9491a; outline-offset: 1px; }
+.fp-field-label { display: flex; flex-direction: row; align-items: baseline; gap: 4px; }
+.fp-required { color: #d83f0a; }
+.fp-optional { color: #72849a; font-weight: 500; }
+.fp-verification-hint { font-size: 11px; color: #5b7292; line-height: 1.45; margin: 0 0 7px; }
+.fp-payment-switch { display: flex; gap: 3px; padding: 4px; border-radius: var(--radius); background: #e3eaf5; }
+.fp-payment-switch button { flex: 1; min-height: 38px; border: 0; border-radius: var(--radius); cursor: pointer; background: transparent; color: #153755; font-size: 13px; font-weight: 800; }
+.fp-payment-switch button.selected { background: var(--surface, #FAF5EC); color: #d43e0b; box-shadow: 0 1px 5px rgba(0, 30, 70, .16); }
+.fp-payment-switch button:focus-visible { outline: 2px solid #d43e0b; }
+.fp-consent-row { display: flex; gap: 10px; align-items: flex-start; padding: 12px; margin-top: 2px; border-radius: var(--radius); border: 1px solid #f6cdb4; background: #fff2e9; font-size: 12px; line-height: 1.5; color: #183654; }
+.fp-consent-row input { accent-color: #d94a19; width: 17px; height: 17px; flex: 0 0 17px; margin: 1px 0 0; }
+.fp-privacy-details { margin: -8px 0 0 30px; font-size: 11px; line-height: 1.5; color: #61738c; }
+.fp-privacy-details summary { cursor: pointer; width: max-content; text-decoration: underline; color: #bc3c16; }
+.fp-verification-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 16px; margin-top: 5px; border-top: 1px solid #dce5f0; }
+.fp-verification-footer p { flex: 1 1 180px; color: #61748d; font-size: 11px; line-height: 1.5; margin: 0; }
+.fp-verification-dialog .btn { box-shadow: none; border-radius: var(--radius); min-height: 43px; padding: 10px 17px; background: #df430b; color: #fff; font-size: 13px; transform: none; }
+.fp-verification-dialog .btn:hover:not(:disabled) { background: #c93606; transform: none; box-shadow: none; }
+.fp-verification-dialog .btn::after { display: none; }
+.fp-verification-dialog .btn.ghost { background: var(--surface, #FAF5EC); border: 1px solid #aebfd3; color: #113352; }
+.fp-verification-dialog .btn.ghost:hover:not(:disabled) { background: #eaf0f8; }
+.fp-verification-dialog .btn:disabled { background: #cfd9e7; color: #6d8199; opacity: .65; cursor: not-allowed; transform: none; box-shadow: none; }
+.fp-front-captured { display: flex; align-items: center; gap: 13px; padding: 17px 14px; border: 1px solid #aadcc5; background: #eaf8ef; border-radius: var(--radius); }
+.fp-front-captured strong { font-size: 14px; }
+.fp-front-captured p { margin: 4px 0 0; font-size: 12px; color: #476b59; }
+.fp-status-check { color: #fff; background: #218a57; border-radius: 50%; display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px; }
+.fp-scan-checklist, .fp-verification-checks { display: flex; flex-wrap: wrap; gap: 9px; }
+.fp-scan-checklist span, .fp-verification-checks div { font-size: 12px; padding: 10px 13px; background: var(--surface, #FAF5EC); border: 1px solid #d4dfef; border-radius: var(--radius); color: #15324f; }
+.fp-scan-checklist .done, .fp-verification-checks .done { color: #136844; border-color: #b8dcca; background: #f2fff7; }
+.fp-verification-checks .current { border-color: #eac2ab; background: #fff7f2; }
+.fp-verification-dialog .form-error { background: #fff1ed; color: #a83321; border: 1px solid #f2b5a3; }
+@media (max-width: 520px) {
+  .fp-verification-form-grid { grid-template-columns: 1fr; }
+  .fp-verification-dialog .fp-verification-footer .btn { flex: 1; }
+  .fp-verification-dialog .fp-verification-footer p { flex: 1 1 100%; }
+  .fp-verification-progress-item { font-size: 10px; }
+}
+
+/* Front and back remain visible together; switching cameras always needs a click. */
+.fp-id-side-by-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fp-id-side-card { min-width: 0; padding: 10px; border: 1px solid #bfcee2; border-radius: var(--radius); background: var(--surface, #FAF5EC); }
+.fp-id-side-card.is-active { border-color: #db460f; }
+.fp-id-card-heading { display: flex; flex-wrap: wrap; gap: 5px; justify-content: space-between; align-items: baseline; color: #113452; font-size: 12px; margin-bottom: 8px; }
+.fp-id-card-heading span { font-size: 11px; color: #6b8099; }
+.fp-id-side-card.is-active .fp-id-card-heading span { color: #d74711; }
+.fp-id-side-card img, .fp-id-card-empty { display: grid; align-items: center; justify-items: center; width: 100%; height: 105px; object-fit: contain; border-radius: var(--radius); background: #edf2f9; color: #637894; font-size: 11px; text-align: center; }
+.fp-id-inline-action { display: inline-block; padding: 6px 0 0; border: 0; background: transparent; color: #c83c10; text-decoration: underline; cursor: pointer; font-size: 12px; font-weight: 700; }
+.fp-id-inline-action:disabled { opacity: .5; }
+@media (max-width: 440px) { .fp-id-side-by-side { gap: 7px; } .fp-id-card-heading { font-size: 11px; } .fp-id-side-card img, .fp-id-card-empty { height: 80px; } }
+
+/* Optional document upload reuses the original front/back ID cards. */
+.fp-id-mode-switch { margin: 1px 0 4px; }
+.fp-id-file { width: 100%; max-width: 100%; min-width: 0; font-size: 12px !important; }
+.fp-id-pdf-option { display: grid; gap: 5px; padding: 11px; border: 1px solid #d7e2ee; border-radius: var(--radius); background: var(--surface, #FAF5EC); }
+.fp-id-pdf-preview { display: flex; flex-direction: column; gap: 4px; padding: 8px; overflow-wrap: anywhere; }
+.fp-id-pdf-preview span { max-width: 100%; font-size: 10px; }
+.fp-id-upload-label { display: block; margin-top: 8px; font-size: 11px; color: #b83c10; font-weight: 750; }
+.fp-id-upload-label input { display: block; width: 100%; max-width: 100%; font-size: 11px; margin-top: 5px; color: #173952; }
+.fp-optional-details summary,
+.fp-id-pdf-option summary {
+  padding-block: 10px;
+  color: #113452;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 750;
+}
+.fp-optional-details[open] .field,
+.fp-id-pdf-option[open] .field {
+  margin-block: 6px 10px;
+}
+.fp-verification-content .fp-verification-footer {
+  justify-content: flex-end;
+}
+
+/* Capture the app's theme outside the dialog's existing local color overrides. */
+.app.admin-app dialog.experience-modal > .experience-dialog.fp-member-form {
+  --dialog-surface: var(--card);
+  --dialog-ink: var(--enrollment-text);
+  --text: var(--enrollment-text);
+  --muted: var(--enrollment-muted);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--id);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+[data-theme='dark'] .admin-app .fp-member-form {
+  color-scheme: dark;
+}
+.admin-app .fp-member-form :is(.mh h2, h3, .field, .fp-optional-details summary, .fp-privacy-details summary) {
+  color: var(--text);
+}
+.admin-app .fp-member-form :is(.fp-verification-subtitle, .fp-verification-hint) {
+  color: var(--muted);
+}
+.admin-app .fp-member-form .dialog-close {
+  color: var(--text);
+  background: var(--card2);
+  border-color: var(--id);
+  box-shadow: 3px 3px 8px var(--admin-shadow), inset 2px 2px 4px var(--admin-highlight);
+}
+.fp-member-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fp-member-group + .fp-member-group {
+  padding-top: 16px;
+  border-top: 1px solid var(--id);
+}
+.fp-member-group legend {
+  padding: 0 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.admin-app .fp-member-form .field .clay-in {
+  min-height: 48px;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--card2);
+  border: 1px solid var(--id);
+  border-radius: var(--radius);
+  box-shadow: inset 3px 3px 7px var(--admin-inset), inset -2px -2px 5px var(--admin-highlight);
+}
+.admin-app .fp-member-form .field .clay-in::placeholder {
+  color: var(--muted) !important;
+}
+.fp-member-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 0;
+}
+.fp-member-progress li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.fp-member-progress li span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--card2);
+  box-shadow: inset 2px 2px 5px var(--admin-inset), inset -2px -2px 4px var(--admin-highlight);
+}
+.fp-member-progress li[aria-current='step'] {
+  color: var(--text);
+  font-weight: 800;
+}
+.fp-member-progress li[aria-current='step'] span,
+.fp-member-progress li.is-complete span {
+  color: #fff;
+  background: var(--ui-action-gradient);
+  box-shadow: 3px 3px 7px var(--admin-shadow), inset 1px 1px 3px var(--admin-highlight);
+}
+.admin-app .fp-member-form .btn:not(.ghost):not(:disabled) {
+  color: #fff;
+  background: var(--ui-action-gradient);
+  box-shadow: 4px 5px 10px var(--admin-shadow), inset 2px 2px 4px var(--admin-highlight);
+}
+.admin-app .fp-member-form .btn:not(.ghost)::after {
+  display: block;
+}
+.admin-app .fp-member-form .btn.ghost {
+  color: var(--text);
+  background: var(--card2);
+  border-color: var(--id);
+}
+.admin-app .fp-member-form .btn.ghost:hover:not(:disabled) {
+  background: var(--bg);
+}
+.admin-app .fp-member-form :is(.fp-id-side-card, .fp-id-pdf-option, .fp-scan-checklist span, .fp-verification-checks div, .fp-consent-row) {
+  color: var(--text);
+  background: var(--card2);
+  border-color: var(--id);
+}
+.admin-app .fp-member-form :is(.fp-id-card-heading, .fp-id-upload-label input, .fp-consent-row, .fp-id-pdf-option summary) {
+  color: var(--text);
+}
+.admin-app .fp-member-form .fp-verification-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--id);
+  gap: 12px;
+}

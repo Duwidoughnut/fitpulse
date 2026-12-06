@@ -1,0 +1,557 @@
+/* Keep the sidebar legible across both FitPulse themes. */
+.app.admin-app aside#fitpulse-sidebar {
+  background: var(--card);
+  color: var(--text);
+}
+.admin-app #fitpulse-sidebar :is(.nav, .sidebar-profile, .sidebar-profile small, .brand) {
+  color: var(--text);
+}
+.admin-app #fitpulse-sidebar .sidebar-profile small {
+  color: var(--muted);
+}
+.admin-app #fitpulse-sidebar .nav.on {
+  background: var(--ui-action-gradient);
+  color: #fff;
+}
+.app .dashboard-page-title {
+  padding: 0;
+}
+
+/* Fit the dashboard inside the viewport; cards share the available height. */
+.pulse-dashboard {
+  --surface: var(--card);
+  --ink: var(--text);
+  --secondary: var(--muted);
+  --plot-navy: #003049;
+  --line: #c2cdd2;
+  --analytics-navy: var(--plot-navy);
+  --analytics-grid: var(--line);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: clamp(10px, 1.1vw, 16px);
+}
+[data-theme='dark'] .pulse-dashboard {
+  --plot-navy: #75acc8;
+  --line: #375465;
+}
+.pulse-layout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: clamp(10px, 1.1vw, 16px);
+  color: var(--ink);
+}
+.pulse-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: clamp(10px, 1.2vw, 18px);
+  box-shadow:
+    6px 6px 14px var(--admin-shadow),
+    -4px -4px 11px var(--admin-highlight),
+    inset 1px 1px 2px var(--admin-highlight);
+}
+.pulse-qr { min-height: 230px; }
+.pulse-card h2 {
+  flex: 0 0 auto;
+  color: var(--ink);
+  margin: 0;
+  font-size: clamp(15px, 1.05vw, 20px);
+  line-height: 1.2;
+  font-weight: 650;
+}
+.pulse-card small,
+.pulse-empty,
+.pulse-events time {
+  color: var(--secondary);
+}
+.pulse-card small {
+  flex: 0 0 auto;
+  font-size: clamp(10px, 0.75vw, 12px);
+  margin-top: 2px;
+}
+.pulse-empty {
+  margin: auto 0;
+  padding-block: 12px;
+  font-size: 14px;
+}
+.pulse-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr);
+  min-height: 0;
+  gap: clamp(10px, 1.1vw, 16px);
+}
+.pulse-timeline {
+  grid-row: 1 / -1;
+}
+.pulse-card.pulse-timeline {
+  background-image:
+    linear-gradient(180deg, #f5f8fdf2, #f5f8fdbd),
+    url('../../../assets/timeline-day.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+[data-theme='dark'] .pulse-card.pulse-timeline {
+  background-image:
+    linear-gradient(180deg, #0a1f2fe6, #0a1f2fa6),
+    url('../../../assets/timeline-night.jpg');
+}
+.pulse-timeline-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin-block: clamp(8px, 0.8vw, 14px);
+}
+.pulse-events,
+.pulse-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.pulse-event {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  padding: clamp(7px, 0.8vw, 12px) 0;
+  font-size: 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pulse-event i,
+.pulse-legend i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 4px;
+  background: #228351;
+}
+.pulse-event.payment i {
+  background: var(--color-primary);
+}
+.pulse-event.upcoming i {
+  background: var(--gold);
+}
+.pulse-event:is(.expired, .invalid, .maintenance) i {
+  background: #d62828;
+}
+.pulse-event[aria-pressed='true'] i {
+  background: transparent;
+  border: 1px solid var(--secondary);
+}
+.pulse-event[aria-pressed='true'] {
+  color: var(--secondary);
+}
+.pulse-events time {
+  display: block;
+  font-size: 11px;
+  margin-top: 5px;
+}
+.pulse-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pulse-actions button {
+  flex: auto;
+  border-radius: var(--radius);
+  padding: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.pulse-event:hover,
+.admin-app .fitpulse-text-button:hover {
+  color: #d62828;
+}
+.pulse-card.pulse-motivation {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  background: #f3f1e8;
+}
+[data-theme='dark'] .pulse-card.pulse-motivation {
+  background: #000;
+}
+.pulse-motivation img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.pulse-ring-group {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 24px;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+  width: 100%;
+  padding-block: 12px;
+}
+.pulse-ring {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.pulse-ring canvas {
+  grid-area: 1 / 1;
+  width: 100% !important;
+  height: 100% !important;
+}
+.pulse-ring canvas[hidden] { display: none; }
+.pulse-track {
+  stroke: var(--line);
+}
+.pulse-ring-value {
+  grid-area: 1 / 1;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-size: clamp(11px, 0.9vw, 15px);
+  font-weight: 800;
+  pointer-events: none;
+}
+.pulse-legend {
+  display: grid;
+  gap: clamp(2px, 0.35vh, 5px);
+  min-width: 0;
+  font-size: clamp(10px, 0.8vw, 12px);
+  line-height: 1.2;
+  color: var(--ink);
+}
+.pulse-legend li {
+  display: flex;
+  gap: 5px;
+  text-transform: capitalize;
+}
+.pulse-legend b {
+  display: inline;
+  margin-inline-start: 8px;
+  font-size: clamp(9px, 0.7vw, 11px);
+  color: var(--secondary);
+}
+.pulse-card .pulse-note {
+  flex: 0 0 auto;
+  font-size: clamp(9px, 0.7vw, 10px);
+  line-height: 1.25;
+  margin-top: 8px;
+}
+.pulse-series-key {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 15px;
+  font-size: 11px;
+}
+.pulse-series-key span::before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  margin: 0 5px 3px 0;
+  border-top: 3px solid var(--plot-navy);
+}
+.pulse-series-key span:last-child::before {
+  border-top: 3px dashed var(--color-primary);
+}
+.pulse-growth,
+.pulse-week {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.pulse-growth[hidden] {
+  display: none;
+}
+.pulse-chart-error {
+  color: var(--ui-error);
+  font-size: 12px;
+  line-height: 1.5;
+  flex-basis: 100%;
+}
+.pulse-growth-fallback {
+  margin-top: 10px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.pulse-growth-fallback :is(th, td) { padding: 4px; }
+.pulse-growth-fallback caption { text-align: left; margin-bottom: 4px; }
+.pulse-card-placeholder {
+  flex: 1;
+  min-height: 64px;
+}
+.pulse-growth text,
+.pulse-week text {
+  fill: var(--secondary);
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.pulse-gridline {
+  stroke: var(--line);
+}
+.pulse-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  min-height: 220px;
+  gap: clamp(10px, 1vw, 16px);
+}
+.pulse-bottom section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.pulse-bottom section + section {
+  padding-inline-start: clamp(10px, 1vw, 15px);
+  border-inline-start: 1px solid var(--line);
+}
+@media (min-width: 1025px) {
+  .pulse-dashboard { max-width: 1680px; margin-inline: auto; width: 100%; }
+  /* Timeline spans the full height; the right column splits into three rows. */
+  .pulse-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 2.05fr);
+    grid-template-rows: minmax(180px, 36fr) minmax(140px, 36fr) minmax(150px, 28fr);
+    gap: clamp(12px, 1.1vw, 20px);
+  }
+  .pulse-timeline { grid-column: 1; grid-row: 1 / -1; }
+  .pulse-top { grid-column: 2; grid-row: 1; }
+  .pulse-growth-card { grid-column: 2; grid-row: 2; }
+  .pulse-bottom { grid-column: 2; grid-row: 3; }
+  .pulse-qr, .pulse-bottom { min-height: 0; }
+  .app.admin-app.admin-reference-layout .pulse-layout .pulse-card {
+    padding: clamp(10px, 1.4vh, 18px);
+  }
+  .app.admin-app.admin-reference-layout .pulse-layout .pulse-motivation { padding: 0; }
+  .pulse-ring-group {
+    min-height: 0;
+    padding-block: 6px;
+  }
+}
+@media (max-width: 767px) {
+  /* Stacked cards scroll inside the stage; the document itself stays fixed. */
+  .app:is(.admin-app, .member-app).admin-reference-layout:has(.pulse-layout) .dashboard-stage {
+    overflow-y: auto;
+  }
+  .pulse-dashboard,
+  .pulse-layout {
+    flex: none;
+  }
+  .pulse-layout,
+  .pulse-top,
+  .pulse-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .pulse-card {
+    padding: 18px;
+  }
+  .pulse-timeline-scroll {
+    max-height: 300px;
+  }
+  .pulse-card.pulse-motivation {
+    aspect-ratio: 16 / 9;
+    flex: none;
+  }
+  .pulse-ring-group {
+    min-height: 110px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .pulse-ring { width: 120px; height: 120px; }
+  .pulse-legend { width: 100%; }
+  .pulse-qr, .pulse-bottom section { min-height: 240px; }
+  .pulse-growth-card { min-height: 280px; }
+  .pulse-growth {
+    min-height: 220px;
+    max-height: 280px;
+    height: clamp(220px, 36vh, 280px);
+    flex: none;
+  }
+  .pulse-week {
+    max-height: 160px;
+  }
+  .pulse-bottom section + section {
+    padding: 15px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .app.admin-app.dashboard-page-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .app.admin-app.dashboard-page-fill main,
+  .app.admin-app.dashboard-page-fill .dashboard-stage,
+  .app.admin-app.dashboard-page-fill #view {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  /* Tablet: timeline spans the left column; the right column keeps three bands. */
+  .pulse-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    grid-template-rows: auto minmax(220px, 1fr) minmax(270px, auto);
+    gap: clamp(10px, 1.2vw, 16px);
+    align-items: stretch;
+  }
+  .pulse-timeline { grid-column: 1; grid-row: 1 / -1; }
+  .pulse-top { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pulse-growth-card { grid-column: 2; grid-row: 2; }
+  .pulse-bottom { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pulse-card { padding: 16px; }
+  .pulse-top, .pulse-qr { min-height: 330px; }
+  .pulse-bottom { min-height: 270px; }
+  .pulse-ring-group { grid-template-columns: 1fr; justify-items: center; gap: 16px; }
+  .pulse-legend { width: 100%; }
+  .pulse-bottom section + section {
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid var(--line);
+  }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+  .app.admin-app:is(:has(.pulse-layout), .dashboard-page-fill) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .app.admin-app:is(:has(.pulse-layout), .dashboard-page-fill) aside#fitpulse-sidebar {
+    position: static;
+    transform: none;
+    visibility: visible;
+    flex: 0 0 auto;
+    flex-direction: row;
+    width: 100%;
+    height: auto;
+    padding: 8px;
+    align-items: center;
+    gap: 4px;
+  }
+  .app.admin-app:is(:has(.pulse-layout), .dashboard-page-fill) main {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) aside .logo,
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-section-label,
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-theme-label,
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-theme-switch,
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) #menuBtn {
+    display: none;
+  }
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) #nav {
+    flex: 1;
+    flex-direction: row;
+    overflow: auto;
+  }
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) #nav button {
+    flex: none;
+  }
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-nav-group + .sidebar-nav-group {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    margin-left: 8px;
+    padding-left: 14px;
+    border-left: 1px solid var(--id);
+  }
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-footer {
+    display: flex;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-profile-copy,
+  .admin-app:is(:has(.pulse-layout), .dashboard-page-fill) .sidebar-footer .nav span {
+    display: none;
+  }
+}
+/* Short screens: tighten the shell so every card still fits. */
+@media (max-height: 768px) and (min-width: 640px) {
+  .app:is(.admin-app, .member-app).admin-reference-layout .admin-topbar {
+    flex-basis: 52px;
+    min-height: 52px;
+    padding: 6px 18px;
+  }
+  .app:is(.admin-app, .member-app).admin-reference-layout .dashboard-stage {
+    padding: clamp(10px, 1.6vh, 18px) clamp(14px, 2vw, 24px);
+    gap: clamp(8px, 1.4vh, 14px);
+  }
+  .admin-reference-layout .admin-page-heading h1 {
+    margin-bottom: 2px;
+    font-size: 20px;
+  }
+  .admin-page-heading p {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .pulse-card {
+    padding: clamp(8px, 1.4vh, 14px);
+  }
+  .pulse-card h2 {
+    font-size: clamp(14px, 1.5vh, 17px);
+  }
+  .pulse-card small {
+    font-size: 10px;
+  }
+  .pulse-ring { width: 80px; height: 80px; }
+  /* Keep the three-row legend inside the ring row so it never overlaps the note. */
+  .pulse-legend {
+    gap: 0;
+    font-size: 10px;
+    line-height: 1.05;
+  }
+  .pulse-legend b {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+  .pulse-event {
+    padding-block: clamp(5px, 0.9vh, 9px);
+  }
+  .pulse-actions button {
+    min-height: 38px;
+    padding: 7px;
+  }
+}

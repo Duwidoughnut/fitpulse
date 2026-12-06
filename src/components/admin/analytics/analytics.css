@@ -1,0 +1,226 @@
+.admin-analytics {
+  --analytics-navy: var(--navy);
+  --analytics-muted-navy: #547386;
+  --analytics-fill: rgba(247, 127, 0, 0.12);
+  --analytics-grid: rgba(0, 48, 73, 0.09);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+[data-theme='dark'] .admin-analytics {
+  --analytics-navy: #6e9ab4;
+  --analytics-muted-navy: #63869b;
+  --analytics-fill: rgba(247, 127, 0, 0.16);
+  --analytics-grid: rgba(146, 171, 187, 0.14);
+}
+
+[data-theme='dark'] .admin-analytics .clay {
+  box-shadow:
+    4px 5px 10px var(--admin-shadow, var(--sd)),
+    -2px -2px 6px var(--admin-highlight, var(--sl)),
+    inset 1px 1px 2px var(--admin-highlight, var(--il)),
+    inset -1px -1px 3px var(--admin-inset, var(--id));
+}
+
+[data-theme='dark'] .admin-analytics .analytics-chart-controls [aria-pressed='true'] {
+  outline-color: var(--admin-accent-ink, var(--orange));
+}
+
+.analytics-stats,
+.analytics-grid {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.analytics-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.analytics-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.analytics-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-analytics .analytics-chart-controls button {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.admin-analytics .analytics-chart-controls [aria-pressed='true'] {
+  outline: 1px solid var(--orange);
+  outline-offset: -1px;
+  background: var(--card2);
+}
+
+.admin-analytics .clay {
+  border: 1px solid var(--id);
+  box-shadow:
+    6px 6px 18px var(--admin-shadow, var(--sd)),
+    -3px -3px 10px var(--admin-highlight, var(--sl)),
+    inset 2px 2px 4px var(--admin-highlight, var(--il)),
+    inset -2px -2px 6px var(--admin-inset, var(--id));
+}
+
+.analytics-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 12px;
+}
+.analytics-stat + .analytics-stat {
+  border-inline-start: 1px solid var(--id);
+}
+
+.analytics-stat > div {
+  min-width: 0;
+}
+.admin-analytics .analytics-stat h2,
+.app.fitpulse-mobile .admin-analytics .analytics-stat h2 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font:
+    700 12px/1.4 'Nunito',
+    sans-serif;
+}
+.analytics-stat strong {
+  display: block;
+  color: var(--text);
+  font-size: clamp(19px, 1.7vw, 26px);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.analytics-stat-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--card2);
+  color: var(--analytics-navy);
+}
+.analytics-stat-danger .analytics-stat-icon {
+  color: var(--red);
+}
+
+.admin-analytics .card.analytics-chart-card {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px);
+  display: flex;
+  flex-direction: column;
+}
+.analytics-chart-heading {
+  margin-bottom: 8px;
+}
+.admin-analytics .analytics-chart-heading h2,
+.app.fitpulse-mobile .admin-analytics .analytics-chart-heading h2 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1.3;
+}
+.analytics-chart-heading p,
+.app.fitpulse-mobile .admin-analytics .analytics-chart-card .analytics-chart-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.analytics-canvas,
+.analytics-chart-state {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  height: clamp(135px, 34dvh, 320px);
+}
+.analytics-canvas[hidden] {
+  display: none;
+}
+.analytics-chart-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.analytics-chart-state p,
+.analytics-chart-error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.analytics-chart-error {
+  color: var(--muted);
+}
+.analytics-skeleton {
+  display: block;
+  border-radius: var(--radius);
+  background: var(--card2);
+  animation: analytics-pulse 1.6s ease-in-out infinite alternate;
+}
+.analytics-value-skeleton {
+  width: 80px;
+  height: 28px;
+}
+.analytics-chart-skeleton {
+  width: 100%;
+  height: 100%;
+}
+.analytics-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes analytics-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 1024px) {
+  .analytics-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-stat:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .analytics-stat:nth-child(n + 3) {
+    border-block-start: 1px solid var(--id);
+  }
+}
+@media (max-width: 480px) {
+  .analytics-stat {
+    padding: 8px 10px;
+  }
+  .app.fitpulse-mobile .admin-analytics .analytics-stat h2 {
+    margin-bottom: 2px;
+  }
+  .analytics-chart-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-analytics .analytics-chart-controls button {
+    justify-content: center;
+  }
+  .analytics-canvas,
+  .analytics-chart-state {
+    height: clamp(130px, calc(100dvh - 535px - var(--safe-top) - var(--safe-bottom)), 260px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .analytics-skeleton {
+    animation: none;
+  }
+}
