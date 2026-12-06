@@ -2,8 +2,8 @@
 
 // Copy this file to secrets.h and replace every placeholder before flashing.
 // Keep secrets.h private; it is excluded by the repository .gitignore.
-#define WIFI_SSID "PLDTHOMEFIBRCWjv8"
-#define WIFI_PASSWORD "PLDTWIFIH2qj3"
+#define WIFI_SSID "********"
+#define WIFI_PASSWORD "********"
 
 // Full HTTPS endpoint, including /api/scanner/check-in.
 #define API_URL "https://tacky-diffusive-plank.ngrok-free.dev/api/scanner/check-in"
