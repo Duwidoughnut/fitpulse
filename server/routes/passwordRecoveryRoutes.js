@@ -10,7 +10,10 @@ export function registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, p
     clientUrl
   })
 
-  app.post('/api/auth/forgot-password', rateLimit({ max: 5 }), async (req, res) => {
+  app.post('/api/auth/forgot-password', rateLimit({
+    max: 5,
+    keyGenerator: req => typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  }), async (req, res) => {
     try {
       return res.json(await passwordRecoveryWorkflow.forgotPassword(req.body))
     } catch (error) {
@@ -24,7 +27,10 @@ export function registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, p
     }
   })
 
-  app.post('/api/auth/reset-password/session', rateLimit({ max: 10 }), async (req, res) => {
+  app.post('/api/auth/reset-password/session', rateLimit({
+    max: 10,
+    keyGenerator: req => typeof req.body?.code === 'string' ? req.body.code : ''
+  }), async (req, res) => {
     try {
       return res.json(await passwordRecoveryWorkflow.exchangeSession(req.body))
     } catch (error) {

@@ -1,6 +1,6 @@
 import { sessionDatabaseDiagnostic } from '../bootstrap/checkSessionDatabase.js'
 import jwt from 'jsonwebtoken'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
 
 export function createSessionAuth({ jwtSecret, membershipStatus, sessionStore }) {
@@ -101,9 +101,16 @@ export function createSessionAuth({ jwtSecret, membershipStatus, sessionStore })
   // Simple in-memory rate limiter. Restarting the server clears the counters, which
   // is acceptable for this project's scale.
   const rateBuckets = new Map()
-  function rateLimit({ windowMs = 15 * 60 * 1000, max = 10 } = {}) {
+  function rateLimit({ windowMs = 15 * 60 * 1000, max = 10, keyGenerator } = {}) {
     return (req, res, next) => {
-      const key = `${req.ip}:${req.method}:${req.baseUrl}${req.route?.path || req.path}`
+      const subject = typeof keyGenerator === 'function'
+        ? `subject:${String(keyGenerator(req) ?? '')}`
+        : req.user?.id
+          ? `user:${req.user.id}`
+          : `ip:${req.ip || req.socket?.remoteAddress || 'unknown'}`
+      const subjectHash = createHash('sha256').update(subject).digest('hex')
+      const route = `${req.method}:${req.baseUrl}${req.route?.path || req.path}`
+      const key = `${subjectHash}:${route}`
       const now = Date.now()
       const bucket = rateBuckets.get(key) || { count: 0, resetAt: now + windowMs }
       if (now > bucket.resetAt) {

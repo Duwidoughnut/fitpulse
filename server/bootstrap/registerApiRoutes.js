@@ -122,14 +122,14 @@ export function registerApiRoutes(app, dependencies, config) {
     }
   )
 
-  app.post('/api/auth/login', rateLimit({ max: 10 }), passwordLoginHandler({
+  app.post('/api/auth/login', passwordLoginHandler({
     createAuthClient: createSupabaseAuthClient,
     supabase,
     loadAccount,
     createSession,
     jwtSecret: biometricJwtSecret
   }))
-  app.post('/api/auth/member-terms', rateLimit({ max: 20 }), acceptMemberTermsHandler({
+  app.post('/api/auth/member-terms', rateLimit({ max: 20, keyGenerator: req => req.body?.termsTicket }), acceptMemberTermsHandler({
     jwtSecret,
     supabase,
     loadAccount,

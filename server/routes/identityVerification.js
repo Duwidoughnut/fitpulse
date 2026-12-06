@@ -52,7 +52,7 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
     } catch (error) { return respondFailure(res, error) }
   })
 
-  router.post('/auth/face-guidance', rateLimit({ max: 400 }), async (req, res) => {
+  router.post('/auth/face-guidance', rateLimit({ max: 400, keyGenerator: req => req.body?.challenge }), async (req, res) => {
     try {
       readMemberFaceProof(req.body?.challenge)
       const result = await engine({ task: 'face-guidance', image: ensurePhoto(req.body?.image) })
@@ -119,7 +119,7 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
     } catch (error) { return respondFailure(res, error) }
   })
 
-  router.post('/auth/face-login', rateLimit({ max: 10 }), async (req, res) => {
+  router.post('/auth/face-login', rateLimit({ max: 10, keyGenerator: req => req.body?.challenge }), async (req, res) => {
     try {
       const { challenge, frames, motion } = req.body || {}
       const proof = readMemberFaceProof(challenge)
