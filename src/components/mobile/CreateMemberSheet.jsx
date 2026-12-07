@@ -295,7 +295,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const subtitle = {
     details: member ? 'Confirm the existing member details' : 'Member details and payment',
     id: 'Verify ID',
-    review: 'Review extracted ID details',
+    review: 'Confirm ID check',
     face: 'Head turns',
     closeup: 'Face close-up',
     creating: member ? 'Update facial verification' : 'Create account'
@@ -476,17 +476,17 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
 
       {step === 'review' && (
         <div className="fp-verification-content">
-          <h3>Review extracted ID details</h3>
-          <p>Check these against the physical ID. Retake the scan if anything is missing or incorrect.</p>
+          <h3>ID details checked</h3>
+          <p>Every entered name part matches the name read from the ID. The selected ID type and portrait also passed verification.</p>
           <dl>
-            <dt>Name</dt><dd>{idDetails?.name || 'Unreadable — retake the scan'}</dd>
-            <dt>ID number</dt><dd>{idDetails?.idNumber || 'Unreadable — retake the scan'}</dd>
-            <dt>Birthdate</dt><dd>{idDetails?.birthdate || 'Unreadable — retake the scan'}</dd>
+            <dt>Entered name</dt><dd>{idDetails?.name || 'Name not available — retake the scan'}</dd>
+            <dt>ID type</dt><dd>{ID_TYPES.find(([value]) => value === idDetails?.idType)?.[1] || 'Not confirmed — retake the scan'}</dd>
+            <dt>Name match</dt><dd>{idDetails?.nameMatched === true ? 'Matched' : 'Not confirmed'}</dd>
           </dl>
           <div className="fp-verification-footer">
             <button className="btn ghost" type="button" onClick={resetIdScan}>Retake ID</button>
-            <button className="btn" type="button" disabled={!idDetails?.name || !idDetails?.idNumber || !idDetails?.birthdate}
-              onClick={() => { setIdDetails(null); moveTo('face') }}>Confirm details and continue</button>
+            <button className="btn" type="button" disabled={!idTicket || !idDetails?.name || idDetails?.nameMatched !== true || idDetails?.idType !== idType}
+              onClick={() => moveTo('face')}>Continue to face check</button>
           </div>
         </div>
       )}
