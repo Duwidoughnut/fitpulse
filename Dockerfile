@@ -39,4 +39,4 @@ RUN mkdir -p server/biometrics/models \
 
 EXPOSE 10000
 
-CMD ["npm", "run", "server"]
+CMD ["node", "server/server.js"]

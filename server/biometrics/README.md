@@ -50,7 +50,7 @@ Test the installation:
 py -3 -c "import cv2, numpy, pytesseract; print(cv2.__version__); print(pytesseract.get_tesseract_version())"
 ```
 
-On Windows, the verification worker uses `py -3` by default. On other platforms it uses `python`. If the app server should use a different Python environment, set `FITPULSE_BIOMETRIC_PYTHON` to that interpreter's executable path and restart the backend.
+On Windows, the verification worker uses `py -3` by default. On other platforms it uses `python3`. If the app server should use a different Python environment, set `FITPULSE_BIOMETRIC_PYTHON` to that interpreter's executable path and restart the backend.
 
 ## Supabase migration
 

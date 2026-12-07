@@ -1,4 +1,9 @@
-const API_URL = import.meta.env.VITE_API_URL || '/api'
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
+const API_URL = import.meta.env.PROD
+  ? (/^https?:\/\//i.test(configuredApiUrl || '')
+      ? configuredApiUrl
+      : 'https://semproj-group-9.onrender.com/api')
+  : (configuredApiUrl || '/api')
 
 // Resolve EventSource against the same API host as the authenticated ticket request.
 export const apiUrl = (path) => `${API_URL.replace(/\/$/, '')}${path}`

@@ -36,6 +36,8 @@
     "@vitejs/plugin-react": "^4.3.1",
     "prettier": "^3.3.3",
     "vite": "^7.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
-  
 }

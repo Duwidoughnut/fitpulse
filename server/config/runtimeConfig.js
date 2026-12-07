@@ -32,7 +32,10 @@ export function createRuntimeConfig() {
 
   const port = Number(process.env.PORT || 3001)
   const isProduction = process.env.NODE_ENV === 'production'
-  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '')
+  const clientUrl = (
+    process.env.CLIENT_URL ||
+    (isProduction ? 'https://fitpulse-delta-bice.vercel.app' : 'http://localhost:5173')
+  ).replace(/\/$/, '')
 
   // Never fall back to a hard-coded signing key: someone could forge sessions with
   // it. In development we use an ephemeral secret per boot; production must set one.
@@ -43,12 +46,12 @@ export function createRuntimeConfig() {
     process.exit(1)
   }
 
-  const corsOrigins = (
+  const configuredCorsOrigins =
     process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173'
-  )
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
+  const corsOrigins = [...new Set([
+    ...configuredCorsOrigins.split(',').map((origin) => origin.trim()).filter(Boolean),
+    clientUrl
+  ])]
 
   return { port, isProduction, clientUrl, jwtSecret, corsOrigins }
 }

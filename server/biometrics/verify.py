@@ -18,8 +18,8 @@ try:
     import numpy as np
     import pytesseract
 except ImportError:
-    print(json.dumps({"error": "Biometric dependencies are missing. Install opencv-contrib-python, numpy and pytesseract."}))
-    sys.exit(0)
+    print(json.dumps({"error": "Biometric dependencies are missing. Install opencv-contrib-python, numpy and pytesseract.", "code": "VERIFICATION_UNAVAILABLE"}))
+    sys.exit(1)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
