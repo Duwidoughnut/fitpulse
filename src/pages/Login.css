@@ -766,6 +766,7 @@ h2,
   color: var(--text);
   -webkit-text-fill-color: var(--text);
   caret-color: var(--text);
+  background-color: var(--card2) !important;
 }
 #login .inp input::placeholder {
   -webkit-text-fill-color: var(--muted);
@@ -773,8 +774,11 @@ h2,
 /* Browser autofill paints its own background unless we cover it inside the input. */
 #login .inp input:autofill,
 #login .inp input:-webkit-autofill {
-  -webkit-text-fill-color: var(--text);
-  box-shadow: inset 0 0 0 1000px var(--card2);
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--text);
+  -webkit-box-shadow: inset 0 0 0 1000px var(--card2) !important;
+  box-shadow: inset 0 0 0 1000px var(--card2) !important;
+  background-color: var(--card2) !important;
   border-radius: var(--radius);
 }
 #login .eye {
@@ -881,6 +885,19 @@ h2,
     inset -2px -2px 5px var(--clay-highlight);
   min-height: 48px;
   font-size: 16px;
+}
+#login dialog.experience-modal .experience-dialog .clay-in {
+  background: var(--card2);
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+#login dialog.experience-modal .experience-dialog .clay-in:autofill,
+#login dialog.experience-modal .experience-dialog .clay-in:-webkit-autofill {
+  background: var(--card2) !important;
+  -webkit-text-fill-color: var(--text) !important;
+  -webkit-box-shadow: inset 0 0 0 1000px var(--card2) !important;
+  box-shadow: inset 0 0 0 1000px var(--card2) !important;
 }
 #login .clay-in:focus {
   box-shadow:
