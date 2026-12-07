@@ -1074,6 +1074,16 @@ html:has(#login) {
   line-height: 1.55;
 }
 
+#login .experience-dialog .member-terms-scroll {
+  background: var(--surface, #faf5ec);
+  color: #1f2a37;
+  color-scheme: light;
+}
+
+#login .experience-dialog .member-terms-scroll :is(h3, p, li) {
+  color: #1f2a37;
+}
+
 #login .member-terms-scroll ol {
   margin: 0;
   padding-inline-start: 1rem;
