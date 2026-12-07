@@ -140,8 +140,8 @@ def ocr_matches_member_name(first_name, last_name, recognized):
         all(ocr_contains_name_token(token, recognized) for token in last_name_tokens)
 
 
-def read_id_text(gray):
-    """Read ID text with several Tesseract layouts and contrast variants."""
+def read_id_text(gray, kind, first_name, last_name):
+    """Read ID text, stopping as soon as the required type and name are found."""
     clahe = cv2.createCLAHE(clipLimit=2, tileGridSize=(8, 8)).apply(gray)
     _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     adaptive = cv2.adaptiveThreshold(
@@ -157,14 +157,18 @@ def read_id_text(gray):
     )
     recognized = []
     seen = set()
+    terms = TYPE_TERMS.get(kind, ())
     for image, page_mode in passes:
         text = pytesseract.image_to_string(image, config=f"--oem 3 --psm {page_mode}")
         normalized = normalize_phrase(text)
         if normalized and normalized not in seen:
             seen.add(normalized)
             recognized.append(normalized)
+            combined = " ".join(recognized)
+            type_found = any(normalize_phrase(term) in combined for term in terms)
+            if type_found and ocr_matches_member_name(first_name, last_name, combined):
+                break
     return " ".join(recognized)
-
 
 def crop_philid_card(gray):
     """Crop a visible landscape ID card so PhilID field coordinates are stable."""
@@ -201,22 +205,21 @@ def crop_philid_card(gray):
     return crop if crop.size else gray
 
 
-def read_philid_name_text(gray):
-    """Read PhilID's separated given-name and last-name value rows directly."""
+def read_philid_name_text(gray, first_name, last_name):
+    """Read PhilID name rows, stopping when OCR has found the entered name."""
     card = crop_philid_card(gray)
     height, width = card.shape
     name_rows = (
-        # Relative to the standard landscape PhilID front layout.
         ("last", 0.285, 0.33, 0.43, 0.38),
         ("given", 0.28, 0.45, 0.52, 0.51),
     )
     recognized = []
-    for _, left, top, right, bottom in name_rows:
-        row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
-        if row.size == 0:
-            continue
-        enlarged = cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-        for page_mode in (7, 8, 13):
+    for page_mode in (7, 8, 13):
+        for _, left, top, right, bottom in name_rows:
+            row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
+            if row.size == 0:
+                continue
+            enlarged = cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
             text = pytesseract.image_to_string(
                 enlarged,
                 config=f"--oem 3 --psm {page_mode} -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -224,8 +227,10 @@ def read_philid_name_text(gray):
             normalized = normalize_phrase(text)
             if normalized:
                 recognized.append(normalized)
+        combined = " ".join(recognized)
+        if ocr_matches_member_name(first_name, last_name, combined):
+            break
     return " ".join(recognized)
-
 
 def read_image(value):
     if not isinstance(value, str):
@@ -496,17 +501,10 @@ def verify_id(req, detector, recognizer):
             back = read_image(back_value)
     if back is not None and np.std(cv2.cvtColor(back, cv2.COLOR_BGR2GRAY)) < 10:
         return fail("ID_BACK_UNCLEAR", "The back of the ID is unclear. Retake the back photo or PDF.")
-    # Rotate/denoise mildly for OCR, but do not infer an ID type from the user's selection.
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    zoom = max(1.0, min(2.0, 1600.0 / max(gray.shape)))
-    gray = cv2.resize(gray, None, fx=zoom, fy=zoom)
-    normalized = read_id_text(gray)
     kind = req.get("idType")
     terms = TYPE_TERMS.get(kind)
     if not terms:
         return fail("ID_TYPE_UNSUPPORTED", "Choose a supported ID type.")
-    if not any(normalize_phrase(term) in normalized for term in terms):
-        return fail("ID_TYPE_MISMATCH", "The captured ID does not match the chosen ID type, or its label is unreadable.")
     last_name = req.get("lastName") if req.get("lastName") is not None else req.get("surname")
     first_name_tokens = [x for x in normalize(req.get("firstName")).split() if len(x) > 1]
     last_name_tokens = [x for x in normalize(last_name).split() if len(x) > 1]
@@ -518,15 +516,25 @@ def verify_id(req, detector, recognizer):
         name_tokens = [x for x in normalize(req.get("name")).split() if len(x) > 1]
         if len(name_tokens) < 2:
             return fail("NAME_REQUIRED", "Enter the member's full name before verification.")
-        # Older clients send a single full-name field; ignore middle names.
         first_name = name_tokens[0]
         last_name = name_tokens[-1]
-    # Check the leading given name and every last-name token, tolerating OCR
-    # line breaks, one-character errors, and omitted additional given names.
+
+    # Bound OCR work on very large camera uploads while retaining small-image enlargement.
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    max_side = max(gray.shape)
+    if max_side > 2000:
+        scale = 2000.0 / max_side
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    else:
+        scale = max(1.0, min(2.0, 1600.0 / max_side))
+        if scale > 1.0:
+            gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+
+    normalized = read_id_text(gray, kind, first_name, last_name)
+    if not any(normalize_phrase(term) in normalized for term in terms):
+        return fail("ID_TYPE_MISMATCH", "The captured ID does not match the chosen ID type, or its label is unreadable.")
     if not ocr_matches_member_name(first_name, last_name, normalized) and kind == "philid":
-        # The PhilID's decorative background can hide its surname in whole-card
-        # OCR. Use its printed value rows as a supplemental local OCR source.
-        normalized = " ".join((normalized, read_philid_name_text(gray)))
+        normalized = " ".join((normalized, read_philid_name_text(gray, first_name, last_name)))
     if not ocr_matches_member_name(first_name, last_name, normalized):
         return fail("ID_DETAILS_MISMATCH", "Make sure ID details matches with the entered details")
     embedding, _ = descriptor(img, detector, recognizer, "id")

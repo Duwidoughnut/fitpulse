@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'biometrics', 'verify.py')
-const workerTimeoutMs = 45_000
+const workerTimeoutMs = 90_000
 const maxOutputBytes = 250_000
 
 export class BiometricError extends Error {
