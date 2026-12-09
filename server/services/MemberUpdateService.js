@@ -31,6 +31,16 @@ export class MemberUpdateService {
       throw new MemberUpdateError(input.error)
     }
 
+    // Admin edits cannot silently mark an arbitrary new address as verified.
+    // Members must use /profile/email-change, which requires their password and
+    // confirmation links to both the current and requested email inboxes.
+    if (input.email !== String(member.email || '').trim().toLowerCase()) {
+      throw new MemberUpdateError(
+        'The member must change their email in Settings and confirm the links sent to both email addresses.',
+        400
+      )
+    }
+
     // 3. Check whether another account already uses this email.
     const duplicateAccount = accounts.some(
       (account) =>
@@ -60,11 +70,6 @@ export class MemberUpdateService {
 
     // 5. Prepare changes for Supabase Auth.
     const authUpdates = {}
-
-    if (input.email !== member.email.toLowerCase()) {
-      authUpdates.email = input.email
-      authUpdates.email_confirm = true
-    }
 
     const passwordChanged = Boolean(body.password)
 

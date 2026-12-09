@@ -180,12 +180,61 @@ def ocr_contains_name_token(expected, recognized):
 
 
 def ocr_matches_member_name(first_name, last_name, recognized):
-    """Require every entered given-name and surname token in the ID OCR text."""
-    first_name_tokens = [x for x in normalize(first_name).split() if len(x) > 1]
-    last_name_tokens = [x for x in normalize(last_name).split() if len(x) > 1]
+    """Legacy unordered matcher, used only as a coarse live-camera hint."""
+    first_name_tokens = [x for x in normalize(first_name).split() if x]
+    last_name_tokens = [x for x in normalize(last_name).split() if x]
     return bool(first_name_tokens and last_name_tokens) and \
         all(ocr_contains_name_token(token, recognized) for token in first_name_tokens) and \
         all(ocr_contains_name_token(token, recognized) for token in last_name_tokens)
+
+
+NAME_FIELD_PATTERNS = (
+    ("last", re.compile(r"\b(?:APELYIDO\s+LAST\s+NAME|LAST\s+NAME|SURNAME|FAMILY\s+NAME|APELYIDO)\b")),
+    ("given", re.compile(r"\b(?:MGA\s+PANGALAN\s+GIVEN\s+NAMES?|GIVEN\s+NAMES?|FIRST\s+NAMES?|FORENAMES?)\b")),
+)
+OTHER_FIELD_PATTERN = re.compile(
+    r"\b(?:DATE\s+OF\s+BIRTH|BIRTH\s+DATE|DOB|PLACE\s+OF\s+BIRTH|BIRTHPLACE|"
+    r"ID\s*(?:NO|NUMBER)|DOCUMENT\s+NO|MIDDLE\s+NAME|GITNANG\s+APELYIDO|"
+    r"SEX|GENDER|ADDRESS|NATIONALITY|"
+    r"DATE\s+ISSUED|DATE\s+OF\s+ISSUE|EXPIR(?:Y|ATION)|SIGNATURE|BLOOD\s+TYPE)\b"
+)
+
+
+def extract_labeled_name_fields(text):
+    """Collect names only from explicit first/given-name and surname fields."""
+    fields = {"given": [], "last": []}
+    active = None
+    for raw_line in str(text or "").splitlines():
+        line = normalize_phrase(raw_line)
+        if not line:
+            continue
+        markers = []
+        for field, pattern in NAME_FIELD_PATTERNS:
+            markers.extend((match.start(), match.end(), field) for match in pattern.finditer(line))
+        markers.extend((match.start(), match.end(), None) for match in OTHER_FIELD_PATTERN.finditer(line))
+        markers.sort(key=lambda marker: marker[0])
+        if not markers:
+            if active:
+                fields[active].append(line)
+            continue
+        if markers[0][0] > 0 and active:
+            fields[active].append(line[:markers[0][0]])
+        for index, (_, end, field) in enumerate(markers):
+            next_start = markers[index + 1][0] if index + 1 < len(markers) else len(line)
+            value = line[end:next_start].strip()
+            active = field
+            if field and value:
+                fields[field].append(value)
+    return {field: " ".join(parts) for field, parts in fields.items()}
+
+
+def ocr_matches_name_fields(first_name, last_name, given_text, surname_text):
+    """Require every given-name token in the given-name field and surname tokens in surname."""
+    first_name_tokens = [token for token in normalize(first_name).split() if token]
+    last_name_tokens = [token for token in normalize(last_name).split() if token]
+    return bool(first_name_tokens and last_name_tokens and given_text and surname_text) and \
+        all(ocr_contains_name_token(token, given_text) for token in first_name_tokens) and \
+        all(ocr_contains_name_token(token, surname_text) for token in last_name_tokens)
 
 
 def read_id_text(gray, kind, first_name, last_name, deadline):
@@ -205,12 +254,14 @@ def read_id_text(gray, kind, first_name, last_name, deadline):
         normalized = normalize_phrase(text)
         if normalized and normalized not in seen:
             seen.add(normalized)
-            recognized.append(normalized)
-            combined = " ".join(recognized)
-            type_found = any(normalize_phrase(term) in combined for term in terms)
-            if type_found and ocr_matches_member_name(first_name, last_name, combined):
+            recognized.append(text.strip())
+            combined = "\n".join(recognized)
+            normalized_combined = normalize_phrase(combined)
+            type_found = any(normalize_phrase(term) in normalized_combined for term in terms)
+            fields = extract_labeled_name_fields(combined)
+            if type_found and ocr_matches_name_fields(first_name, last_name, fields["given"], fields["last"]):
                 break
-    return " ".join(recognized)
+    return "\n".join(recognized)
 
 def crop_philid_card(gray):
     """Crop a visible landscape ID card so PhilID field coordinates are stable."""
@@ -247,34 +298,42 @@ def crop_philid_card(gray):
     return crop if crop.size else gray
 
 
-def read_philid_name_text(gray, first_name, last_name, deadline):
-    """Read the printed PhilID surname and given-name rows separately."""
+def read_philid_name_fields(gray, first_name, last_name, deadline):
+    """Read the printed PhilID surname and given-name rows independently."""
     card = crop_philid_card(gray)
     height, width = card.shape
     name_rows = (
-        # On the physical PhilID layout the surname baseline sits lower than
-        # the old narrow crop, and the given name starts left of the label text.
-        ("last", 0.24, 0.34, 0.50, 0.43),
-        ("given", 0.20, 0.43, 0.72, 0.54),
+        # Keep each crop within the corresponding printed row. Include enough
+        # vertical margin for the label and value on newer PhilID layouts.
+        ("last", 0.20, 0.32, 0.76, 0.47),
+        ("given", 0.20, 0.44, 0.76, 0.60),
     )
-    recognized = []
+    fields = {"last": "", "given": ""}
     for field, left, top, right, bottom in name_rows:
         row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
         if not row.size:
             continue
-        # The pale security pattern interferes with surname recognition. A
-        # light global threshold clears it while retaining the dark name text.
-        if field == "last":
-            row = cv2.threshold(row, 130, 255, cv2.THRESH_BINARY)[1]
         row = cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-        text = run_ocr(row, "--oem 3 --psm 6", deadline, f"philid_name_{field}")
-        normalized = normalize_phrase(text)
-        if normalized:
-            recognized.append(normalized)
-        combined = " ".join(recognized)
-        if ocr_matches_member_name(first_name, last_name, combined):
-            break
-    return " ".join(recognized)
+        enhanced = cv2.createCLAHE(clipLimit=2, tileGridSize=(8, 8)).apply(row)
+        _, thresholded = cv2.threshold(enhanced, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        readings = []
+        for attempt, image in enumerate((enhanced, thresholded), 1):
+            reading = run_ocr(image, "--oem 3 --psm 6", deadline, f"philid_name_{field}_{attempt}")
+            if normalize_phrase(reading):
+                readings.append(normalize_phrase(reading))
+            expected = last_name if field == "last" else first_name
+            expected_tokens = [token for token in normalize(expected).split() if token]
+            if expected_tokens and all(ocr_contains_name_token(token, reading) for token in expected_tokens):
+                # Stop as soon as this field has a clear reading; do not OCR it twice.
+                break
+        fields[field] = " ".join(readings)
+    return fields
+
+
+def read_philid_name_text(gray, first_name, last_name, deadline):
+    """Compatibility helper for older OCR callers; checks remain field-aware in verify_id."""
+    fields = read_philid_name_fields(gray, first_name, last_name, deadline)
+    return " ".join((fields["given"], fields["last"])).strip()
 
 def read_image(value):
     if not isinstance(value, str):
@@ -304,17 +363,17 @@ def read_pdf_document(value):
     if len(raw) > 4_000_000 or not raw.startswith(b"%PDF-"):
         raise ValueError("The PDF is invalid or exceeds 4 MB.")
     try:
-        import fitz  # PyMuPDF, installed separately for optional PDF support
+        import fitz  # PyMuPDF is installed by the backend Docker image.
     except ImportError:
-        raise RuntimeError("PDF verification requires PyMuPDF. Install it using: py -3 -m pip install PyMuPDF")
+        raise RuntimeError("PDF verification is unavailable on this backend. Redeploy the Python service with the FitPulse Dockerfile and biometric requirements.")
     result = []
     try:
         pdf_file = fitz.open(stream=raw, filetype="pdf")
     except Exception:
         raise ValueError("The uploaded PDF is damaged or cannot be opened.") from None
     with pdf_file as pdf:
-        if pdf.is_encrypted or not 1 <= pdf.page_count <= 10:
-            raise ValueError("Upload an unlocked PDF with 1–10 pages. The first two pages are checked.")
+        if pdf.is_encrypted or not 1 <= pdf.page_count <= 2:
+            raise ValueError("Upload an unlocked PDF with one or two pages. Page one is the front; page two is the back.")
         for index in range(min(2, pdf.page_count)):
             page = pdf[index]
             bounds = page.rect
@@ -383,32 +442,11 @@ def document_guidance(req):
     center_offset = abs(x + bw / 2 - work.shape[1] / 2) / work.shape[1]
     if center_offset > .18:
         return {"ok": True, "code": "CENTER", "message": "Center the ID inside the outline.", "ready": False}
-    # A room object can have card-like proportions. Require OCR to see the
-    # selected ID type on the framed object before permitting auto-capture.
-    card = gray[y + max(1, int(bh * .06)):y + int(bh * .94), x + max(1, int(bw * .04)):x + int(bw * .96)]
-    if card.size == 0:
-        return {"ok": True, "code": "NO_DOCUMENT", "message": "Show the ID inside the frame; no document is detected.", "ready": False}
-    enlarged = cv2.resize(card, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-    text = run_ocr(
-        enlarged,
-        config="--psm 11",
-        deadline=time.monotonic() + OCR_CALL_TIMEOUT_SECONDS,
-        stage="guidance_ocr",
-    )
-    normalized = normalize_phrase(text)
-    if req.get("side") == "back":
-        readable_chars = len(re.sub(r"[^A-Z0-9]", "", normalized))
-        if readable_chars < 12:
-            return {"ok": True, "code": "ID_TEXT_NOT_FOUND", "message": "Show the ID's text or barcode clearly and hold it steady.", "ready": False}
-    else:
-        if not any(normalize_phrase(term) in normalized for term in terms):
-            return {"ok": True, "code": "ID_TEXT_NOT_FOUND", "message": "The selected ID type is not readable yet. Center the ID and hold it steady.", "ready": False}
-        last_name = req.get("lastName") if req.get("lastName") is not None else req.get("surname")
-        if not normalize(req.get("firstName")).strip() or not normalize(last_name).strip():
-            return {"ok": True, "code": "NAME_REQUIRED", "message": "Enter both the member's first name and last name before scanning.", "ready": False}
-        if not ocr_matches_member_name(req.get("firstName"), last_name, normalized):
-            return {"ok": True, "code": "NAME_NOT_FOUND", "message": "The first name or last name is not readable yet. Center the ID and hold it steady.", "ready": False}
-    return {"ok": True, "code": "POSITION_OK", "message": "Position looks good. Hold still before capturing.", "ready": True}
+    # Guidance only positions and captures the physical card. Running Tesseract
+    # on every preview frame was slow and blocked clear cards when one label was
+    # not recognized. Final verification still checks ID type, correctly labeled
+    # name fields, and portrait before issuing an enrollment ticket.
+    return {"ok": True, "code": "POSITION_OK", "message": "ID positioned. Hold still for capture.", "ready": True}
 
 
 def face_guidance(req, detector):
@@ -555,15 +593,17 @@ def verify_id(req, detector, recognizer):
     terms = TYPE_TERMS.get(kind)
     if not terms:
         return fail("ID_TYPE_UNSUPPORTED", "Choose a supported ID type.")
+    if is_pdf and kind not in ("passport", "student_id") and back is None:
+        return fail("ID_BACK_REQUIRED", "This ID type needs a two-page PDF: front first, back second.")
     last_name = req.get("lastName") if req.get("lastName") is not None else req.get("surname")
-    first_name_tokens = [x for x in normalize(req.get("firstName")).split() if len(x) > 1]
-    last_name_tokens = [x for x in normalize(last_name).split() if len(x) > 1]
+    first_name_tokens = [x for x in normalize(req.get("firstName")).split() if x]
+    last_name_tokens = [x for x in normalize(last_name).split() if x]
     if req.get("firstName") is not None or req.get("lastName") is not None or req.get("surname") is not None:
         if not first_name_tokens or not last_name_tokens:
             return fail("NAME_REQUIRED", "Enter both the member's first name and last name before verification.")
         first_name = req.get("firstName")
     else:
-        name_tokens = [x for x in normalize(req.get("name")).split() if len(x) > 1]
+        name_tokens = [x for x in normalize(req.get("name")).split() if x]
         if len(name_tokens) < 2:
             return fail("NAME_REQUIRED", "Enter the member's full name before verification.")
         first_name = name_tokens[0]
@@ -582,15 +622,22 @@ def verify_id(req, detector, recognizer):
 
     ocr_deadline = time.monotonic() + OCR_TOTAL_BUDGET_SECONDS
     report_stage("id_ocr_setup")
-    normalized = read_id_text(gray, kind, first_name, last_name, ocr_deadline)
+    ocr_text = read_id_text(gray, kind, first_name, last_name, ocr_deadline)
+    normalized = normalize_phrase(ocr_text)
     if not any(normalize_phrase(term) in normalized for term in terms):
         return fail("ID_TYPE_MISMATCH", "The captured ID does not match the chosen ID type, or its label is unreadable.")
-    if not ocr_matches_member_name(first_name, last_name, normalized) and kind == "philid":
-        normalized = " ".join((normalized, read_philid_name_text(gray, first_name, last_name, ocr_deadline)))
-    if not ocr_matches_member_name(first_name, last_name, normalized):
+    fields = extract_labeled_name_fields(ocr_text)
+    given_text, surname_text = fields["given"], fields["last"]
+    if kind == "philid":
+        cropped_fields = read_philid_name_fields(gray, first_name, last_name, ocr_deadline)
+        # Prefer a readable name row from the known PhilID layout. If a row is
+        # too unclear, the explicit OCR field labels remain the safe fallback.
+        given_text = cropped_fields["given"] or given_text
+        surname_text = cropped_fields["last"] or surname_text
+    if not ocr_matches_name_fields(first_name, last_name, given_text, surname_text):
         return fail(
             "ID_DETAILS_MISMATCH",
-            "The name read from the ID does not match every entered name part. Check the spelling or retake a clearer photo."
+            "The entered first name must match the ID's given-name field and the last name must match its surname field. Check the fields or retake a clearer photo."
         )
     report_stage("id_face_match")
     embedding, _ = descriptor(img, detector, recognizer, "id")

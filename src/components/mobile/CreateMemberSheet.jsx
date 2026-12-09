@@ -72,11 +72,15 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const [localPending, setLocalPending] = useState(false)
   const [localError, setLocalError] = useState('')
   const [detailsAttempted, setDetailsAttempted] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(Boolean(member))
+  const [emailCodeSent, setEmailCodeSent] = useState(false)
+  const [emailCode, setEmailCode] = useState('')
+  const [emailVerificationMessage, setEmailVerificationMessage] = useState('')
   const busy = pending || localPending
   const requiresBackSide = idType && idType !== 'passport'
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
-  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member))
+  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member)) && (Boolean(member) || emailVerified)
   const detailErrors = {
     firstName: !normalizeNamePart(details.firstName) ? 'Enter the first name.' : '',
     lastName: !normalizeNamePart(details.lastName) ? 'Enter the last name.' : '',
@@ -134,6 +138,10 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       setLocalError('First name and last name must total 100 characters or fewer.')
       return
     }
+    if (!member && !emailVerified) {
+      setLocalError('Verify the member’s email address before continuing.')
+      return
+    }
     setLocalError('')
     setDetails(current => ({
       ...current,
@@ -143,6 +151,57 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       phone: current.phone.trim().replace(/\s+/g, ' ')
     }))
     resetIdScan()
+  }
+
+  async function sendEmailVerificationCode() {
+    const email = details.email.trim().toLowerCase()
+    if (busy || !MEMBER_EMAIL_PATTERN.test(email)) {
+      setDetailsAttempted(true)
+      setLocalError('Enter a valid email address before requesting a code.')
+      return
+    }
+    setLocalPending(true)
+    setLocalError('')
+    setEmailVerificationMessage('')
+    try {
+      const result = await apiRequest('/admin/members/email-verification/send', {
+        token,
+        method: 'POST',
+        body: JSON.stringify({ email, name: memberFullName })
+      })
+      setEmailCodeSent(true)
+      setEmailCode('')
+      setEmailVerificationMessage(result.message || 'Check the inbox and spam folder. The code expires in 15 minutes.')
+    } catch (cause) {
+      setLocalError(cause.message || 'Unable to send the email verification code.')
+    } finally {
+      setLocalPending(false)
+    }
+  }
+
+  async function confirmEmailVerificationCode() {
+    const email = details.email.trim().toLowerCase()
+    const code = emailCode.trim()
+    if (busy || !/^\d{6}$/.test(code)) {
+      setLocalError('Enter the six-digit code from the email.')
+      return
+    }
+    setLocalPending(true)
+    setLocalError('')
+    setEmailVerificationMessage('')
+    try {
+      const result = await apiRequest('/admin/members/email-verification/confirm', {
+        token,
+        method: 'POST',
+        body: JSON.stringify({ email, code })
+      })
+      setEmailVerified(result.verified === true)
+      setEmailVerificationMessage(result.message || 'Email verified.')
+    } catch (cause) {
+      setLocalError(cause.message || 'The email verification code could not be confirmed.')
+    } finally {
+      setLocalPending(false)
+    }
   }
 
   function captureFront(image) {
@@ -332,8 +391,22 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
               {showDetailError('lastName') && <small className="form-error" role="alert">{detailErrors.lastName}</small>}
             </label>
             <label className="field fp-form-grid-span"><span className="fp-field-label">Email <span className="fp-required">*</span></span>
-              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
+              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); setEmailVerified(false); setEmailCodeSent(false); setEmailCode(''); setEmailVerificationMessage(''); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
               {showDetailError('email') && <small className="form-error" role="alert">{detailErrors.email}</small>}
+              {!member && !emailVerified && (
+                <div className="fp-member-email-check">
+                  <button className="btn ghost" type="button" disabled={busy || !MEMBER_EMAIL_PATTERN.test(details.email.trim())} onClick={sendEmailVerificationCode}>
+                    {emailCodeSent ? 'Resend verification code' : 'Send verification code'}
+                  </button>
+                  {emailCodeSent && <>
+                    <label className="field"><span className="fp-field-label">Six-digit email code</span>
+                      <input className="clay-in" name="emailCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={e => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} aria-label="Six-digit email verification code" />
+                    </label>
+                    <button className="btn ghost" type="button" disabled={busy || !/^\d{6}$/.test(emailCode)} onClick={confirmEmailVerificationCode}>Verify email</button>
+                  </>}
+                </div>
+              )}
+              {(emailVerificationMessage || emailVerified) && !member && <small className="fp-member-email-status" role="status">{emailVerified ? 'Email inbox verified.' : emailVerificationMessage}</small>}
             </label>
           </div>
           </fieldset>
@@ -416,7 +489,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
               <label className="field"><span className="fp-field-label">ID document (PDF)</span>
                 <input className="clay-in fp-id-file" type="file" accept=".pdf,application/pdf" disabled={busy} onChange={event => uploadIdFile(event, 'pdf')} />
               </label>
-              <p className="fp-verification-hint">Maximum 4 MB. Include both sides if required.</p>
+              <p className="fp-verification-hint">Unlocked PDF, up to 4 MB. Page 1 must show the ID name, type, and portrait. {requiresBackSide ? 'Include the back on page 2.' : 'A second page is optional.'}</p>
             </details>
           )}
           <div className="fp-id-side-by-side" aria-label="Front and back ID capture status">

@@ -127,8 +127,10 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
                 name="email"
                 type="email"
                 defaultValue={modal.member.email}
+                readOnly
                 required
               />
+              <small className="form-help">Members change their sign-in email in Settings and confirm both inboxes.</small>
             </label>
             <div className="ma">
               <button className="btn">Save changes</button>

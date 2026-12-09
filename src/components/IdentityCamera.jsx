@@ -5,22 +5,50 @@ import './IdentityCamera.css'
 
 // Live previews are sampled in memory. Nothing is stored, and server guidance
 // never substitutes for final OCR, matching, or server-verified motion evidence.
-function photograph(video, width = 640, quality = .76) {
+function idCropBounds(video) {
+  if (!video?.videoWidth || !video?.videoHeight) return null
+  const preview = video.getBoundingClientRect()
+  const mobile = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 500px)')?.matches
+  const frameFraction = mobile ? .86 : .82
+  const frameCssWidth = Math.min(preview.width * frameFraction, 760)
+  const sourceRatio = preview.width > 0 ? frameCssWidth / preview.width : frameFraction
+  let width = video.videoWidth * sourceRatio
+  let height = width / 1.586
+  if (height > video.videoHeight) {
+    height = video.videoHeight
+    width = height * 1.586
+  }
+  return {
+    x: (video.videoWidth - width) / 2,
+    y: (video.videoHeight - height) / 2,
+    width,
+    height
+  }
+}
+
+function photograph(video, width = 640, quality = .76, cropId = false) {
   if (!video?.videoWidth || !video?.videoHeight) return null
   const canvas = document.createElement('canvas')
-  canvas.width = Math.min(width, video.videoWidth)
-  canvas.height = Math.round(video.videoHeight * canvas.width / video.videoWidth)
-  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+  const crop = cropId ? idCropBounds(video) : null
+  const sourceX = crop?.x ?? 0
+  const sourceY = crop?.y ?? 0
+  const sourceWidth = crop?.width ?? video.videoWidth
+  const sourceHeight = crop?.height ?? video.videoHeight
+  const scale = Math.min(1, width / sourceWidth)
+  canvas.width = Math.max(1, Math.round(sourceWidth * scale))
+  canvas.height = Math.max(1, Math.round(sourceHeight * scale))
+  canvas.getContext('2d').drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height)
   return canvas.toDataURL('image/jpeg', quality)
 }
 
-function signature(video) {
+function signature(video, cropId = false) {
   if (!video?.videoWidth) return null
+  const crop = cropId ? idCropBounds(video) : null
   const canvas = document.createElement('canvas')
   canvas.width = 48
   canvas.height = 30
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  ctx.drawImage(video, 0, 0, 48, 30)
+  ctx.drawImage(video, crop?.x ?? 0, crop?.y ?? 0, crop?.width ?? video.videoWidth, crop?.height ?? video.videoHeight, 0, 0, 48, 30)
   const pixels = ctx.getImageData(0, 0, 48, 30).data
   const result = new Float32Array(48 * 30)
   for (let i = 0; i < result.length; i++) result[i] = .299 * pixels[i * 4] + .587 * pixels[i * 4 + 1] + .114 * pixels[i * 4 + 2]
@@ -126,7 +154,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
 
     const captureAutomatically = (evidence = null) => {
       if (!autoCaptureRef.current || captureSent.current || !active || disabled) return
-      const image = photograph(video.current, 1280, .87)
+       const image = photograph(video.current, guideType === 'id' ? 1600 : 1280, guideType === 'id' ? .9 : .87, guideType === 'id')
       if (!image) return
       captureSent.current = true  // Prevent duplicate capture during async parent transitions.
       setLiveMessage('Captured automatically. Processing…')
@@ -136,7 +164,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
     const poll = async () => {
       if (!active || polling || captureSent.current || !video.current?.videoWidth) return
       polling = true
-      const photo = photograph(video.current, 640, .72)
+       const photo = photograph(video.current, guideType === 'id' ? 1024 : 640, guideType === 'id' ? .84 : .72, guideType === 'id')
       if (!photo) { polling = false; return }
       try {
         const result = await apiRequest(endpoint, {
@@ -147,13 +175,13 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
         if (!active) return
         const state = motion.current
         if (guideType === 'id') {
-          const next = signature(video.current)
+          const next = signature(video.current, true)
           const delta = changeFromPrevious(next, state.lastSignature)
           state.lastSignature = next
           state.steady = result.ready && delta < 7.5 ? state.steady + 1 : 0
           const stable = state.steady >= 2
           setLiveReady(stable)
-          setLiveMessage(!result.ready ? result.message || result.error || 'Show the selected ID clearly inside the frame.' : stable ? 'ID detected and checks passed. Capturing automatically…' : 'Hold still… Checking focus and movement.')
+          setLiveMessage(!result.ready ? result.message || result.error || 'Show the selected ID clearly inside the frame.' : stable ? 'ID positioned. Capturing automatically…' : 'Hold still… Checking focus and movement.')
           if (stable) captureAutomatically()
         } else if (!result.found || !Number.isFinite(result.yaw)) {
           state.count = 0
@@ -226,13 +254,13 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
       } finally { polling = false }
     }
     void poll()
-    const interval = setInterval(poll, guideStage === 'blinks' ? 250 : 1150)
+    const interval = setInterval(poll, guideType === 'id' ? 700 : guideStage === 'blinks' ? 250 : 1150)
     return () => { active = false; clearInterval(interval) }
   }, [ready, disabled, guideType, guideStage, guideTicket, guideChallenge, guideToken, guideIdType, guideFirstName, guideLastName, side, oppositeYaw])
 
   const capture = () => {
-    if (!ready || disabled || captureSent.current || !video.current || (guideType && !liveReady)) return
-    const photo = photograph(video.current, 1280, .87)
+    if (!ready || disabled || captureSent.current || !video.current || (guideType && guideType !== 'id' && !liveReady)) return
+    const photo = photograph(video.current, guideType === 'id' ? 1600 : 1280, guideType === 'id' ? .9 : .87, guideType === 'id')
     if (!photo) return
     const evidence = guideStage === 'blinks' ? { blinks: motion.current.blinks } : guideType === 'face' && guideStage !== 'front'
       ? { neutral: motion.current.neutral, turned: motion.current.turned, yaw: motion.current.yaw }
@@ -266,11 +294,16 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
       {error && <p className="form-error" role="alert">{error}</p>}
       {autoCapture ? (
         <p className="fp-auto-capture-status" role="status">
-          {captureSent.current ? 'Photo captured automatically.' : 'Auto-capture is on. Follow the live instructions; no button press needed.'}
+          {captureSent.current ? 'Photo captured automatically.' : guideType === 'id' ? 'Auto-capture is on. You can also capture the ID now if needed.' : 'Auto-capture is on. Follow the live instructions; no button press needed.'}
         </p>
       ) : (
         <button className="btn" type="button" disabled={!ready || disabled || captureSent.current || (Boolean(guideType) && !liveReady)} onClick={capture}>
           {!ready ? 'Starting camera…' : guideType && !liveReady ? 'Checking live view…' : captureLabel}
+        </button>
+      )}
+      {autoCapture && guideType === 'id' && !captureSent.current && (
+        <button className="btn" type="button" disabled={!ready || disabled} onClick={capture}>
+          Capture ID now
         </button>
       )}
     </div>
