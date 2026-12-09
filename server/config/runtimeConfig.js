@@ -46,8 +46,10 @@ export function createRuntimeConfig() {
     process.exit(1)
   }
 
-  const configuredCorsOrigins =
-    process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173'
+  const defaultCorsOrigins = isProduction
+    ? clientUrl
+    : 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173'
+  const configuredCorsOrigins = process.env.CORS_ORIGINS || defaultCorsOrigins
   const corsOrigins = [...new Set([
     ...configuredCorsOrigins.split(',').map((origin) => origin.trim()).filter(Boolean),
     clientUrl

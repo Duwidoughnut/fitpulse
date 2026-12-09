@@ -2,7 +2,7 @@ import hashlib, os, time, uuid
 import cv2, numpy as np, requests
 
 CAMERA_URL = os.getenv("CAMERA_URL", "http://192.168.1.XX/capture")
-API_URL = os.getenv("SCANNER_API_URL", "http://localhost:3001/api/scanner/check-in")
+API_URL = os.getenv("SCANNER_API_URL", "https://semproj-group-9.onrender.com/api/scanner/check-in")
 DEVICE_ID = os.getenv("SCANNER_DEVICE_ID", "entrance-esp32-cam")
 KEY = os.getenv("SCANNER_API_KEY", "")
 

@@ -6,9 +6,9 @@
 #define WIFI_PASSWORD "********"
 
 // Full HTTPS endpoint, including /api/scanner/check-in.
-#define API_URL "https://tacky-diffusive-plank.ngrok-free.dev/api/scanner/check-in"
+#define API_URL "https://semproj-group-9.onrender.com/api/scanner/check-in"
 
 // Use the same random value as SCANNER_API_KEY on the server (at least 32 chars).
-#define SCANNER_KEY "bc26b0206160df7ed3986624705ade8cfc71fac417220c665edc2116ece8b94e"
+#define SCANNER_KEY "REPLACE_WITH_RANDOM_32_CHARACTER_OR_LONGER_KEY"
 #define DEVICE_ID "entrance-esp32-cam"
 
