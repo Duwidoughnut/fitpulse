@@ -32,7 +32,8 @@ export function registerApiRoutes(app, dependencies, config) {
     adminNotifications, events,
     createSession, authenticate, authenticateEventStream, revokeSession, requireRole, rateLimit,
     availablePlan, publicAccount, validAccountInput, paymentMethod, emailPattern,
-    passwordPolicy, passwordPolicyMessage, isRetiredPlan, jwtSecret: biometricJwtSecret
+    passwordPolicy, passwordPolicyMessage, isRetiredPlan, jwtSecret: biometricJwtSecret,
+    getEmailDelivery
   } = dependencies
   const { jwtSecret, isProduction, clientUrl } = config
   const { emitEvent } = events
@@ -96,6 +97,8 @@ export function registerApiRoutes(app, dependencies, config) {
     paymentMethod,
     registrationService: memberRegistrationService,
     registrationWorkflow: memberRegistrationWorkflow,
+    getEmailDelivery,
+    clientUrl,
     emitEvent,
     publicAccount
   }))

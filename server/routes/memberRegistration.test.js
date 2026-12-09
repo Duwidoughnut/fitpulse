@@ -24,6 +24,7 @@ function createTestApp(options = {}) {
     databaseLoads: 0,
     profileLookups: 0,
     workflowCalls: [],
+    emailMessages: [],
     events: []
   }
 
@@ -218,6 +219,20 @@ function createTestApp(options = {}) {
     paymentMethod,
     registrationService,
     registrationWorkflow,
+    getEmailDelivery() {
+      if (options.emailUnavailable) return { mailer: null, from: '' }
+      return {
+        from: 'FitPulse <no-reply@example.test>',
+        mailer: {
+          async sendMail(message) {
+            calls.emailMessages.push(message)
+            if (options.emailError) throw Object.assign(new Error('SMTP rejected'), { code: 'ERECIPIENT' })
+            return { accepted: [message.to], rejected: [] }
+          }
+        }
+      }
+    },
+    clientUrl: 'https://fitpulse.example',
     emitEvent(recipient, alert) {
       calls.events.push({ recipient, alert })
       return 'registration-alert'
@@ -288,14 +303,15 @@ async function postRegistration(app, overrides = {}) {
   }
 }
 
-// TEST 1: Successful registration without payment.
-test('returns HTTP 201 and a temporary password without exposing internal fields', async () => {
+// TEST 1: Successful registration emails credentials without exposing the password in the API response.
+test('returns HTTP 201 and emails sign-in details without exposing the temporary password', async () => {
   const { app, calls } = createTestApp()
   const response = await postRegistration(app)
 
   assert.equal(response.status, 201)
-  assert.equal(response.body.temporaryPassword, TEMP_PASSWORD)
-  assert.equal(response.body.message, 'Member account created.')
+  assert.equal(response.body.temporaryPassword, undefined)
+  assert.equal(response.body.credentialEmailSent, true)
+  assert.equal(response.body.message, 'Member account created. Sign-in details were emailed to the member.')
   assert.equal(response.headers.get('cache-control'), 'no-store')
 
   assert.equal(response.body.member.id, MEMBER_ID)
@@ -308,6 +324,11 @@ test('returns HTTP 201 and a temporary password without exposing internal fields
   assert.equal(response.body.member.authUserId, undefined)
   assert.equal(response.body.member.subscriptionId, undefined)
   assert.equal(response.body.notificationId, 'registration-alert')
+  assert.equal(calls.emailMessages.length, 1)
+  assert.equal(calls.emailMessages[0].to, 'mia@example.test')
+  assert.equal(calls.emailMessages[0].from, 'FitPulse <no-reply@example.test>')
+  assert.match(calls.emailMessages[0].text, new RegExp(TEMP_PASSWORD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(calls.emailMessages[0].text, /https:\/\/fitpulse\.example/)
   assert.deepEqual(calls.events, [{
     recipient: { to: 'admins' },
     alert: {
@@ -321,6 +342,26 @@ test('returns HTTP 201 and a temporary password without exposing internal fields
   assert.equal(calls.workflowCalls.length, 1)
   assert.equal(calls.workflowCalls[0].actorId, ACTOR_ID)
   assert.equal(calls.workflowCalls[0].prepared.recordPayment, false)
+})
+
+test('refuses member creation before account changes when email delivery is unavailable', async () => {
+  const { app, calls } = createTestApp({ emailUnavailable: true })
+  const response = await postRegistration(app)
+  assert.equal(response.status, 503)
+  assert.match(response.body.message, /Email delivery is unavailable/)
+  assert.equal(calls.databaseLoads, 0)
+  assert.equal(calls.workflowCalls.length, 0)
+})
+
+test('keeps the created account when SMTP fails and never returns its temporary password', async () => {
+  const { app, calls } = createTestApp({ emailError: true })
+  const response = await postRegistration(app)
+  assert.equal(response.status, 201)
+  assert.equal(response.body.credentialEmailSent, false)
+  assert.match(response.body.message, /use Forgot password/)
+  assert.equal(response.body.temporaryPassword, undefined)
+  assert.equal(calls.workflowCalls.length, 1)
+  assert.equal(calls.emailMessages.length, 1)
 })
 
 // TEST 2: Registration with GCash payment.
@@ -517,6 +558,6 @@ test('rejects ID/name edits after facial verification', async () => {
   const { app, calls } = createTestApp()
   const response = await postRegistration(app, { name: 'Different Member' })
   assert.equal(response.status, 422)
-  assert.equal(response.body.message, 'Make sure ID details matches with the entered details')
+  assert.equal(response.body.message, 'The entered first and last names changed after ID verification. Restart the ID check so they match the ID.')
   assert.equal(calls.workflowCalls.length, 0)
 })

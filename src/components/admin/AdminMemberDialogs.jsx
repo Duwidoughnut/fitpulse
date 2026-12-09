@@ -1,7 +1,6 @@
 import { useContext } from 'react'
 import DataTable from '../DataTable'
 import ProfileAvatar from '../ProfileAvatar'
-import CreatedMemberCredentials from '../CreatedMemberCredentials'
 import { membershipState } from '../../utils/membership'
 import { Pill, memberBadge } from './AdminStatus'
 import { Modal } from './AdminDialogParts'
@@ -135,16 +134,6 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
               <button className="btn">Save changes</button>
             </div>
           </form>
-        </Modal>
-      )}
-      {modal?.kind === 'credentials' && (
-        <Modal title="Member sign-in details" onClose={() => setModal(null)}>
-          <CreatedMemberCredentials
-            member={modal.member}
-            temporaryPassword={modal.temporaryPassword}
-            date={mobile ? date : undefined}
-            onDismiss={() => setModal(null)}
-          />
         </Modal>
       )}
       {modal?.kind === 'renew' && (

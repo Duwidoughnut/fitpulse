@@ -30,6 +30,8 @@ export function verifyBiometric(payload) {
     let timedOut = false
     let outputTooLarge = false
     let settled = false
+    let workerStage = 'startup'
+    let stderrRemainder = ''
 
     const rejectOnce = error => {
       if (settled) return
@@ -62,13 +64,21 @@ export function verifyBiometric(payload) {
       }
       outputChunks.push(data)
     })
-    // Deliberately discard stderr: underlying OCR/model errors can contain sensitive material.
+    // Drain stderr but retain only Python's fixed, non-sensitive stage markers.
+    worker.stderr.on('data', data => {
+      const lines = (stderrRemainder + data.toString('utf8')).split(/\r?\n/)
+      stderrRemainder = (lines.pop() || '').slice(-128)
+      for (const line of lines) {
+        const match = /^FITPULSE_STAGE:([a-z0-9_]{1,40})$/.exec(line)
+        if (match) workerStage = match[1]
+      }
+    })
     worker.on('close', (code, signal) => {
       clearTimeout(timer)
       if (settled) return
 
       if (timedOut) {
-        console.error('Biometric worker timed out:', { timeoutMs: workerTimeoutMs, exitCode: code, signal: signal || null })
+        console.error('Biometric worker timed out:', { timeoutMs: workerTimeoutMs, stage: workerStage, exitCode: code, signal: signal || null })
         rejectOnce(new BiometricError('Biometric verification timed out. Please try again.', 'BIOMETRIC_TIMEOUT', 503))
         return
       }
@@ -102,8 +112,11 @@ export function verifyBiometric(payload) {
 
       if (code !== 0 || result.error) {
         const unavailable = code !== 0 ||
+          result.code === 'OCR_TIMEOUT' ||
           result.code === 'VERIFICATION_UNAVAILABLE' ||
           result.code === 'BIOMETRIC_UNAVAILABLE'
+        if (result.code === 'OCR_TIMEOUT')
+          console.error('Biometric OCR exceeded its processing budget.')
         rejectOnce(new BiometricError(
           result.error || 'Biometric worker failed (' + exitDetail + ').',
           result.code || 'BIOMETRIC_WORKER_FAILED',

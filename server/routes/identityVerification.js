@@ -90,10 +90,16 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
           ...(backRequired || (idType === 'student_id' && backImage) ? { backImage: ensurePhoto(backImage) } : {})
         }
       const result = await engine({ task: 'id', ...source, name, ...nameParts, idType })
+      if (result?.ok !== true || result.idType !== idType)
+        throw new BiometricError('The name and ID type could not be confirmed. Check the entered details and retake a clear photo.', 'ID_DETAILS_MISMATCH', 422)
       if (!validEmbedding(result.embedding)) throw new BiometricError('ID portrait verification could not finish.')
       const ticket = issueEnrollmentTicket('id_verified', { actorId: req.user.id, name, ...nameParts, email: email.trim().toLowerCase(), idType, embedding: result.embedding })
       res.set('Cache-Control', 'no-store')
-      return res.json({ ticket, message: 'ID type, first name, last name and portrait checked.' })
+      return res.json({
+        ticket,
+        details: { name, idType: result.idType, nameMatched: true },
+        message: 'Every entered name part matches the ID. The selected ID type and portrait also passed verification.'
+      })
     } catch (error) { return respondFailure(res, error) }
   })
 

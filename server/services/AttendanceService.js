@@ -2,7 +2,6 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { Membership } from '../models/Membership.js'
 
-const QR_LIFETIME_SECONDS = 120
 const QR_AUDIENCE = 'fitpulse-scanner'
 const QR_ISSUER = 'fitpulse-member-pass'
 const qrIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
@@ -39,7 +38,9 @@ export class AttendanceService {
     const issuedAt = Math.floor(now / 1000)
     const membershipStart = Date.parse(member.membershipStart || member.joined)
     const membershipEnd = Date.parse(member.membershipEnd)
-    const expiresAt = Math.min(issuedAt + QR_LIFETIME_SECONDS, Math.floor(membershipEnd / 1000))
+    // A newly issued pass remains valid through the membership's own expiry.
+    // The database and scan path still enforce membership state and one-use redemption.
+    const expiresAt = Math.floor(membershipEnd / 1000)
     if (expiresAt <= issuedAt) {
       throw new AttendanceError('MEMBERSHIP_EXPIRED', 'Your membership has expired. Please renew it before generating a QR code.')
     }
@@ -95,7 +96,7 @@ export class AttendanceService {
       typeof claims.jti !== 'string' || !qrIdPattern.test(claims.jti) ||
       !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) ||
       claims.iat > currentTime || claims.exp <= claims.iat ||
-      claims.exp - claims.iat > QR_LIFETIME_SECONDS ||
+      claims.exp > Math.floor(claims.me / 1000) ||
       !Number.isInteger(claims.ms) || !Number.isInteger(claims.me) ||
       !Number.isInteger(claims.av)
     ) this.invalidQr(claims.exp <= currentTime ? 'expired' : 'invalid')

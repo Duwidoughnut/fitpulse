@@ -6,6 +6,8 @@ import './UserPage.css'
 import DataTable from '../components/DataTable'
 import MemberQr from '../components/MemberQr'
 import ProfilePhoto from '../components/ProfilePhoto'
+import ProfileEmailChange from '../components/ProfileEmailChange'
+import CloudAccountLinkForm from '../components/CloudAccountLinkForm'
 import PrivacyPolicy from '../components/DataNotice'
 import FitnessSculpture from '../components/FitnessSculpture'
 import ActivityChart from '../components/ActivityChart'
@@ -15,8 +17,6 @@ import HelpCenter from '../components/HelpCenter'
 import AppearanceSettings from '../components/SettingsUtilities'
 import SettingsTabs from '../components/SettingsTabs'
 import UserGreeting from '../components/UserGreeting'
-import ProfileEmailChange from '../components/ProfileEmailChange'
-import CloudAccountLinkForm from '../components/CloudAccountLinkForm'
 import { membershipState } from '../utils/membership'
 import { PulsyPreference, usePulsy } from '../components/pulsy/PulsyAssistant'
 import { MobileActivities } from '../components/mobile/MobileScreens'
@@ -289,7 +289,7 @@ export default function UserPage({ user, onSignOut }) {
           <h2>QR check-in</h2>
           <Icon name="qr" />
         </div>
-        <MemberQr member={currentUser} />
+        <MemberQr member={currentUser} latestEvent={latestEvent} />
         <dl className="member-details">
           <div>
             <dt>Member ID</dt>
@@ -382,7 +382,7 @@ export default function UserPage({ user, onSignOut }) {
       onSectionChange={selectSection}
       content={views[section]}
       mobileViews={mobileViews}
-      mobileQr={<MemberQr member={currentUser} />}
+      mobileQr={<MemberQr member={currentUser} latestEvent={latestEvent} />}
       notificationCount={loading ? 0 : unreadNotificationCount}
       loading={loading}
       dataReady={recordsReady}

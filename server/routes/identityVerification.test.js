@@ -13,7 +13,7 @@ const embedding = Array.from({ length: 128 }, (_, n) => n === 0 ? 1 : 0)
 const frames = { right: image, left: image, front: image }
 const motion = { right: { neutral: image, turned: image }, left: { neutral: image, turned: image } }
 
-function setup({ faceTemplate = embedding, role = 'admin', verificationSaveError = null } = {}) {
+function setup({ faceTemplate = embedding, role = 'admin', verificationSaveError = null, idTypeResponse } = {}) {
   const app = express()
   app.use(express.json({ limit: '1mb' }))
   const called = []
@@ -38,7 +38,7 @@ function setup({ faceTemplate = embedding, role = 'admin', verificationSaveError
       assert.equal(table, 'fitpulse_face_templates')
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: faceTemplate ? { embedding: faceTemplate } : null, error: null }) }) }) }
     } },
-    async engine(input) { called.push(input); return { ok: true, embedding } }
+    async engine(input) { called.push(input); return { ok: true, embedding, idType: idTypeResponse ?? input.idType } }
   }
   app.use('/api', identityVerificationRoutes(dependencies))
   return { app, called, persisted }
@@ -66,12 +66,26 @@ test('ID and facial scans issue verified enrollment proof tied to member details
   const { app, called } = setup()
   const first = await post(app, '/admin/identity/verify-id', { name: 'Mia Cruz', email: 'mia@example.test', idType: 'philid', consent: true, image, backImage: 'data:image/jpeg;base64,' + Buffer.from('different back image bytes').toString('base64') })
   assert.equal(first.status, 200)
+  assert.deepEqual(first.data.details, { name: 'Mia Cruz', idType: 'philid', nameMatched: true })
+  assert.match(first.data.message, /Every entered name part matches the ID/)
   const second = await post(app, '/admin/identity/verify-face', { ticket: first.data.ticket, frames, motion })
   assert.equal(second.status, 200)
   assert.equal(called.length, 2)
   assert.ok(called[0].backImage, 'Card ID verification forwards the separately captured back')
   assert.ok(second.data.enrollmentProof)
   assert.equal(second.data.enrollmentProof.split('.').length, 1, 'Enrollment evidence must be an opaque ticket, never a readable JWT')
+})
+
+test('ID verification does not issue a ticket when the returned ID type differs from the selected type', async () => {
+  const { app, called } = setup({ idTypeResponse: 'passport' })
+  const result = await post(app, '/admin/identity/verify-id', {
+    name: 'Mia Cruz', email: 'mia@example.test', idType: 'philid', consent: true,
+    image, backImage: 'data:image/jpeg;base64,' + Buffer.from('different back image bytes').toString('base64')
+  })
+  assert.equal(result.status, 422)
+  assert.equal(result.data.code, 'ID_DETAILS_MISMATCH')
+  assert.equal(result.data.ticket, undefined)
+  assert.equal(called.length, 1)
 })
 
 test('member face-login challenge is required for a session, not a caller-supplied flag', async () => {

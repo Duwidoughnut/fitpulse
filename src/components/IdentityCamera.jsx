@@ -50,14 +50,18 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
   const [error, setError] = useState('')
   const [devices, setDevices] = useState([])
   const [deviceId, setDeviceId] = useState('')
+  const [cameraAspectRatio, setCameraAspectRatio] = useState(null)
   const [ready, setReady] = useState(false)
   const [liveReady, setLiveReady] = useState(false)
   const [liveMessage, setLiveMessage] = useState('Starting live image check…')
 
   useEffect(() => {
     let active = true
+    let videoElement
+    let syncAspectRatio
     setReady(false)
     setError('')
+    setCameraAspectRatio(null)
     if (!navigator.mediaDevices?.getUserMedia) {
       setError('Camera access needs HTTPS or localhost and a supported browser.')
       return
@@ -68,8 +72,15 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
         if (!active) { current.getTracks().forEach(t => t.stop()); return }
         stream.current = current
         if (video.current) {
-          video.current.srcObject = current
-          await video.current.play()
+          videoElement = video.current
+          syncAspectRatio = () => {
+            if (!active || !videoElement.videoWidth || !videoElement.videoHeight) return
+            setCameraAspectRatio(videoElement.videoWidth / videoElement.videoHeight)
+          }
+          videoElement.addEventListener('resize', syncAspectRatio)
+          videoElement.srcObject = current
+          await videoElement.play()
+          syncAspectRatio()
         }
         if (active) {
           setReady(true)
@@ -81,7 +92,12 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
       }
     }
     void start()
-    return () => { active = false; stream.current?.getTracks().forEach(t => t.stop()); stream.current = null }
+    return () => {
+      active = false
+      if (videoElement && syncAspectRatio) videoElement.removeEventListener('resize', syncAspectRatio)
+      stream.current?.getTracks().forEach(t => t.stop())
+      stream.current = null
+    }
   }, [deviceId, facingMode])
 
   const guideType = guide?.type
@@ -235,7 +251,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
           </select>
         </label>
       )}
-      <div className="fp-camera-preview">
+      <div className="fp-camera-preview" style={overlay && cameraAspectRatio ? { aspectRatio: cameraAspectRatio } : undefined}>
         <video ref={video} autoPlay muted playsInline style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : undefined }} aria-label="Live identity camera preview" />
         {overlay && (
           <div className="fp-camera-guides" aria-hidden="true">

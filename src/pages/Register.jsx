@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
-import CreatedMemberCredentials from '../components/CreatedMemberCredentials'
 import './Login.css'
 
 export default function Register({ navigate }) {
   const { token } = useAuth()
-  const [credentials, setCredentials] = useState(null)
+  const [createdMember, setCreatedMember] = useState(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [plans, setPlans] = useState([])
@@ -42,23 +41,26 @@ export default function Register({ navigate }) {
       })
       form.reset()
       setSelectedPlan('')
-      setCredentials(result)
+      setCreatedMember(result)
     } catch (cause) {
       setError(cause.message)
     } finally {
       setPending(false)
     }
   }
-  if (credentials) {
+  if (createdMember) {
     return (
       <main id="login">
         <section className="lform clay reset-page">
-          <h2>Member sign-in details</h2>
-          <CreatedMemberCredentials
-            member={credentials.member}
-            temporaryPassword={credentials.temporaryPassword}
-            onDismiss={() => navigate('admin')}
-          />
+          <h2>Member account created</h2>
+          <p role="status">
+            {createdMember.credentialEmailSent
+              ? `Sign-in details were emailed to ${createdMember.member?.email}.`
+              : 'The account was created, but the credentials email could not be confirmed. Ask the member to use Forgot password.'}
+          </p>
+          <button className="btn lbtn" type="button" onClick={() => navigate('admin')}>
+            Back to admin
+          </button>
         </section>
       </main>
     )
@@ -130,7 +132,7 @@ export default function Register({ navigate }) {
             <input type="checkbox" name="recordPayment" />
           </label>
           <p className="form-help">
-            A temporary password will be shown once. Check payment only after receiving it.
+            Sign-in details will be emailed to the member. Check payment only after receiving it.
           </p>
           {error && (
             <p className="err show" role="alert">

@@ -308,7 +308,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       'Member account created.',
       (result) => {
         if (!result.member) return
-        setModal({ kind: 'credentials', member: result.member, temporaryPassword: result.temporaryPassword })
+        setModal(null)
         // The matching SSE ID keeps the creator's confirmation and live event to one alert.
         if (result.notificationId)
           notify?.(pulsyEvents.memberCreated(result.member.name, result.member.id), result.notificationId)

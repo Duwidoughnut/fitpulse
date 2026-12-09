@@ -23,11 +23,13 @@ function fakeSupabase({ template = true, faceVerifiedAt = null, missingTimestamp
     throw new Error(`Unexpected table ${table}`)
   } }
 }
-async function login({ template = true, faceVerifiedAt = null, missingTimestampColumn = false } = {}) {
+async function login({ template = true, faceVerifiedAt = null, missingTimestampColumn = false, authError = null } = {}) {
   const app = express()
   app.use(express.json())
   app.post('/api/auth/login', passwordLoginHandler({
-    createAuthClient: () => ({ auth: { signInWithPassword: async () => ({ data: { user: { id: 'auth-1' } } }) } }),
+    createAuthClient: () => ({ auth: { signInWithPassword: async () => authError
+      ? ({ data: { user: null }, error: authError })
+      : ({ data: { user: { id: 'auth-1' } } }) } }),
     supabase: fakeSupabase({ template, faceVerifiedAt, missingTimestampColumn }),
     loadAccount: async () => fakeAccount,
     createSession: () => ({ token: 'SHOULD_NOT_RETURN_WITH_FACE', user: { role: 'user' } }),
@@ -51,6 +53,15 @@ test('newly enrolled member password login returns a challenge, NEVER a session 
   assert.equal(result.data.token, undefined)
   const claims = readProof(result.data.challenge, 'face_login', secret)
   assert.equal(claims.memberId, fakeAccount.id)
+})
+
+test('wrong password returns a clear 401 without creating a face challenge or session', async () => {
+  const result = await login({ authError: { code: 'invalid_credentials' } })
+  assert.equal(result.status, 401)
+  assert.equal(result.data.code, 'INVALID_CREDENTIALS')
+  assert.match(result.data.message, /Invalid email or password/)
+  assert.equal(result.data.token, undefined)
+  assert.equal(result.data.challenge, undefined)
 })
 
 test('recently verified member can sign in without another face challenge', async () => {

@@ -11,7 +11,14 @@ import os
 import re
 import shutil
 import sys
+import time
 import unicodedata
+
+# Render's free instances are CPU constrained. Keep Tesseract and OpenCV from
+# oversubscribing their small CPU allocation, and bound OCR per call and per ID.
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+OCR_CALL_TIMEOUT_SECONDS = 12
+OCR_TOTAL_BUDGET_SECONDS = 40
 
 try:
     import cv2
@@ -20,6 +27,8 @@ try:
 except ImportError:
     print(json.dumps({"error": "Biometric dependencies are missing. Install opencv-contrib-python, numpy and pytesseract.", "code": "VERIFICATION_UNAVAILABLE"}))
     sys.exit(1)
+
+cv2.setNumThreads(1)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -85,6 +94,34 @@ def fail(code, message):
     return {"error": message, "code": code}
 
 
+def report_stage(name):
+    """Emit an allowlisted, non-sensitive progress marker for the Node worker."""
+    if re.fullmatch(r"[a-z0-9_]{1,40}", name):
+        sys.stderr.write("FITPULSE_STAGE:" + name + "\n")
+        sys.stderr.flush()
+
+
+class OcrTimeoutError(RuntimeError):
+    """Raised when an OCR operation exceeds its bounded processing budget."""
+
+
+def run_ocr(image, config, deadline, stage="ocr"):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0.1:
+        raise OcrTimeoutError("OCR processing budget was exceeded.")
+    report_stage(stage)
+    try:
+        return pytesseract.image_to_string(
+            image,
+            config=config,
+            timeout=min(OCR_CALL_TIMEOUT_SECONDS, remaining),
+        )
+    except RuntimeError as exc:
+        if "timeout" in str(exc).lower():
+            raise OcrTimeoutError("OCR processing budget was exceeded.") from exc
+        raise
+
+
 def normalize(text):
     text = unicodedata.normalize("NFKD", str(text or ""))
     return re.sub(r"[^A-Z0-9 ]+", " ", "".join(c for c in text.upper() if not unicodedata.combining(c))).strip()
@@ -96,70 +133,75 @@ def normalize_phrase(text):
 
 
 def ocr_contains_name_token(expected, recognized):
-    """Match an entered name token despite a single OCR character error."""
-    words = recognized.split()
-    if expected in words or expected in "".join(words):
-        return True
-    if len(expected) < 5:
+    """Match one entered name token, allowing OCR to split or misread one character."""
+    expected = normalize_phrase(expected).replace(" ", "")
+    words = normalize_phrase(recognized).split()
+    if not expected or not words:
         return False
-    for word in words:
-        if abs(len(expected) - len(word)) > 1:
+
+    # OCR sometimes inserts spaces inside a printed name. Join only nearby words,
+    # rather than the whole card, so unrelated text cannot satisfy a short name.
+    candidates = set()
+    for start in range(len(words)):
+        combined = ""
+        for word in words[start:start + 4]:
+            combined += word
+            if len(combined) > len(expected) + 1:
+                break
+            candidates.add(combined)
+
+    if expected in candidates:
+        return True
+    # Keep short names exact: a one-letter difference is too ambiguous there.
+    if len(expected) < 4:
+        return False
+    for candidate in candidates:
+        if abs(len(expected) - len(candidate)) > 1:
             continue
         left = right = errors = 0
-        while left < len(expected) and right < len(word):
-            if expected[left] == word[right]:
+        while left < len(expected) and right < len(candidate):
+            if expected[left] == candidate[right]:
                 left += 1
                 right += 1
                 continue
             errors += 1
             if errors > 1:
                 break
-            if len(expected) > len(word):
+            if len(expected) > len(candidate):
                 left += 1
-            elif len(word) > len(expected):
+            elif len(candidate) > len(expected):
                 right += 1
             else:
                 left += 1
                 right += 1
-        if errors <= 1 and (len(expected) - left) + (len(word) - right) <= 1:
+        if errors <= 1 and (len(expected) - left) + (len(candidate) - right) <= 1:
             return True
     return False
 
 
 def ocr_matches_member_name(first_name, last_name, recognized):
-    """Require the leading given name and every last-name token.
-
-    OCR often drops a middle/additional given name even when the ID is readable.
-    The first-name field may contain several given names, so only its leading
-    token is required; compound last names remain fully checked.
-    """
+    """Require every entered given-name and surname token in the ID OCR text."""
     first_name_tokens = [x for x in normalize(first_name).split() if len(x) > 1]
     last_name_tokens = [x for x in normalize(last_name).split() if len(x) > 1]
     return bool(first_name_tokens and last_name_tokens) and \
-        ocr_contains_name_token(first_name_tokens[0], recognized) and \
+        all(ocr_contains_name_token(token, recognized) for token in first_name_tokens) and \
         all(ocr_contains_name_token(token, recognized) for token in last_name_tokens)
 
 
-def read_id_text(gray, kind, first_name, last_name):
+def read_id_text(gray, kind, first_name, last_name, deadline):
     """Read ID text, stopping as soon as the required type and name are found."""
     clahe = cv2.createCLAHE(clipLimit=2, tileGridSize=(8, 8)).apply(gray)
     _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    adaptive = cv2.adaptiveThreshold(
-        gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 9
-    )
     passes = (
         (gray, 11),
         (clahe, 11),
-        (gray, 6),
-        (clahe, 6),
         (otsu, 6),
-        (adaptive, 6),
     )
     recognized = []
     seen = set()
     terms = TYPE_TERMS.get(kind, ())
-    for image, page_mode in passes:
-        text = pytesseract.image_to_string(image, config=f"--oem 3 --psm {page_mode}")
+    for pass_number, (image, page_mode) in enumerate(passes, 1):
+        text = run_ocr(image, f"--oem 3 --psm {page_mode}", deadline, f"id_ocr_{pass_number}")
         normalized = normalize_phrase(text)
         if normalized and normalized not in seen:
             seen.add(normalized)
@@ -205,28 +247,30 @@ def crop_philid_card(gray):
     return crop if crop.size else gray
 
 
-def read_philid_name_text(gray, first_name, last_name):
-    """Read PhilID name rows, stopping when OCR has found the entered name."""
+def read_philid_name_text(gray, first_name, last_name, deadline):
+    """Read the printed PhilID surname and given-name rows separately."""
     card = crop_philid_card(gray)
     height, width = card.shape
     name_rows = (
-        ("last", 0.285, 0.33, 0.43, 0.38),
-        ("given", 0.28, 0.45, 0.52, 0.51),
+        # On the physical PhilID layout the surname baseline sits lower than
+        # the old narrow crop, and the given name starts left of the label text.
+        ("last", 0.24, 0.34, 0.50, 0.43),
+        ("given", 0.20, 0.43, 0.72, 0.54),
     )
     recognized = []
-    for page_mode in (7, 8, 13):
-        for _, left, top, right, bottom in name_rows:
-            row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
-            if row.size == 0:
-                continue
-            enlarged = cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-            text = pytesseract.image_to_string(
-                enlarged,
-                config=f"--oem 3 --psm {page_mode} -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-            )
-            normalized = normalize_phrase(text)
-            if normalized:
-                recognized.append(normalized)
+    for field, left, top, right, bottom in name_rows:
+        row = card[int(top * height):int(bottom * height), int(left * width):int(right * width)]
+        if not row.size:
+            continue
+        # The pale security pattern interferes with surname recognition. A
+        # light global threshold clears it while retaining the dark name text.
+        if field == "last":
+            row = cv2.threshold(row, 130, 255, cv2.THRESH_BINARY)[1]
+        row = cv2.resize(row, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
+        text = run_ocr(row, "--oem 3 --psm 6", deadline, f"philid_name_{field}")
+        normalized = normalize_phrase(text)
+        if normalized:
+            recognized.append(normalized)
         combined = " ".join(recognized)
         if ocr_matches_member_name(first_name, last_name, combined):
             break
@@ -345,7 +389,12 @@ def document_guidance(req):
     if card.size == 0:
         return {"ok": True, "code": "NO_DOCUMENT", "message": "Show the ID inside the frame; no document is detected.", "ready": False}
     enlarged = cv2.resize(card, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-    text = pytesseract.image_to_string(enlarged, config="--psm 11")
+    text = run_ocr(
+        enlarged,
+        config="--psm 11",
+        deadline=time.monotonic() + OCR_CALL_TIMEOUT_SECONDS,
+        stage="guidance_ocr",
+    )
     normalized = normalize_phrase(text)
     if req.get("side") == "back":
         readable_chars = len(re.sub(r"[^A-Z0-9]", "", normalized))
@@ -484,6 +533,7 @@ def cosine(a, b):
 def verify_id(req, detector, recognizer):
     # The single-file PDF path reuses exactly the same front-page OCR and portrait
     # checks as a camera photo. When present, page two is checked for legibility.
+    report_stage("decode_id_images")
     is_pdf = "document" in req
     if is_pdf:
         img, back = read_pdf_document(req.get("document"))
@@ -522,21 +572,27 @@ def verify_id(req, detector, recognizer):
     # Bound OCR work on very large camera uploads while retaining small-image enlargement.
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     max_side = max(gray.shape)
-    if max_side > 2000:
-        scale = 2000.0 / max_side
+    if max_side > 1400:
+        scale = 1400.0 / max_side
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     else:
-        scale = max(1.0, min(2.0, 1600.0 / max_side))
+        scale = max(1.0, min(2.0, 1400.0 / max_side))
         if scale > 1.0:
             gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
 
-    normalized = read_id_text(gray, kind, first_name, last_name)
+    ocr_deadline = time.monotonic() + OCR_TOTAL_BUDGET_SECONDS
+    report_stage("id_ocr_setup")
+    normalized = read_id_text(gray, kind, first_name, last_name, ocr_deadline)
     if not any(normalize_phrase(term) in normalized for term in terms):
         return fail("ID_TYPE_MISMATCH", "The captured ID does not match the chosen ID type, or its label is unreadable.")
     if not ocr_matches_member_name(first_name, last_name, normalized) and kind == "philid":
-        normalized = " ".join((normalized, read_philid_name_text(gray, first_name, last_name)))
+        normalized = " ".join((normalized, read_philid_name_text(gray, first_name, last_name, ocr_deadline)))
     if not ocr_matches_member_name(first_name, last_name, normalized):
-        return fail("ID_DETAILS_MISMATCH", "Make sure ID details matches with the entered details")
+        return fail(
+            "ID_DETAILS_MISMATCH",
+            "The name read from the ID does not match every entered name part. Check the spelling or retake a clearer photo."
+        )
+    report_stage("id_face_match")
     embedding, _ = descriptor(img, detector, recognizer, "id")
     return {"ok": True, "embedding": embedding, "idType": kind}
 
@@ -572,16 +628,25 @@ def main():
         if task == "id-guidance":
             result = document_guidance(req)
         elif task == "face-guidance":
+            report_stage("model_loading")
             result = face_guidance(req, make_detector())
         elif task in ("id", "face"):
+            report_stage("model_loading")
             detector, recognizer = models()
             if task == "id":
+                report_stage("id_verification")
                 result = verify_id(req, detector, recognizer)
             else:
+                report_stage("face_verification")
                 result = verify_face(req, detector, recognizer)
         else:
             result = fail("INVALID_TASK", "Unsupported verification operation.")
         print(json.dumps(result, allow_nan=False))
+    except OcrTimeoutError:
+        print(json.dumps(fail(
+            "OCR_TIMEOUT",
+            "Reading the ID took too long. Capture a closer, sharper image with less background and try again."
+        )))
     except pytesseract.TesseractNotFoundError:
         # This can happen when Tesseract works in an interactive terminal but
         # the Express backend was launched without FITPULSE_TESSERACT_EXE.

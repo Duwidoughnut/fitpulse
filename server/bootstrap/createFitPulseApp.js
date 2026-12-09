@@ -25,19 +25,30 @@ export function createFitPulseApp({ supabaseClient = supabase } = {}) {
     jwtSecret: config.jwtSecret,
     isProduction: config.isProduction
   })
-  registerApiRoutes(app, dependencies, config)
+  // Resolve email delivery only when registration or reminder delivery needs it.
+  let resolvedEmailDelivery
+  const getEmailDelivery = () => {
+    if (!resolvedEmailDelivery) {
+      const email = emailConfiguration()
+      resolvedEmailDelivery = {
+        ...email,
+        mailer: createEmailDelivery(email)
+      }
+    }
+    return resolvedEmailDelivery
+  }
+  registerApiRoutes(app, { ...dependencies, getEmailDelivery }, config)
   app.use(httpErrorHandler)
 
   function startReminders() {
     // Keep mail startup outside the app factory so tests and other consumers can opt in.
-    const email = emailConfiguration()
-    const mailer = createEmailDelivery(email)
+    const { mailer, from } = getEmailDelivery()
     if (!mailer) return () => {}
     const { runDue } = createMembershipReminderService({
       supabase: supabaseClient,
       loadDatabase: dependencies.loadDatabase,
       mailer,
-      from: email.from,
+      from,
       loginUrl: config.clientUrl,
       emitEvent: dependencies.events.emitEvent
     })

@@ -58,6 +58,30 @@ class BiometricWorkerTests(unittest.TestCase):
     def test_normalizes_name(self):
         self.assertEqual(verify.normalize('  José M. Cruz!  '), 'JOSE M  CRUZ')
 
+    def test_matches_accented_name_and_compound_surname(self):
+        self.assertTrue(verify.ocr_matches_member_name('José', 'Dela Cruz', 'JOSE DELA CRUZ'))
+
+    def test_requires_every_entered_given_name_and_surname_part(self):
+        self.assertFalse(verify.ocr_matches_member_name('José María', 'Dela Cruz', 'JOSE DELA CRUZ'))
+
+    def test_philid_name_reader_combines_the_separate_surname_and_given_rows(self):
+        card = np.full((500, 850), 255, dtype=np.uint8)
+        with patch.object(verify, 'crop_philid_card', return_value=card), \
+                patch.object(verify, 'run_ocr', side_effect=['ROXAS', 'DWAYNE WESLEY']) as ocr:
+            text = verify.read_philid_name_text(card, 'Dwayne', 'Roxas', verify.time.monotonic() + 10)
+        self.assertTrue(verify.ocr_matches_member_name('Dwayne', 'Roxas', text))
+        self.assertEqual(ocr.call_count, 2)
+
+    def test_matches_one_ocr_error_in_a_four_letter_name_token(self):
+        self.assertTrue(verify.ocr_matches_member_name('Ana', 'Dela Cruz', 'ANA DEIA CRUZ'))
+
+    def test_requires_all_surname_parts_and_rejects_name_fragments(self):
+        self.assertFalse(verify.ocr_matches_member_name('Mia', 'Cruz Jr', 'MILLION CRUZ'))
+        self.assertFalse(verify.ocr_matches_member_name('Ana', 'Dela Cruz', 'ANA DELA'))
+
+    def test_rejects_two_ocr_errors_in_a_name_token(self):
+        self.assertFalse(verify.ocr_matches_member_name('Ana', 'Dela Cruz', 'ANA DIXA CRUZ'))
+
     def test_supported_ids(self):
         self.assertIn('passport', verify.TYPE_TERMS)
         self.assertIn('philid', verify.TYPE_TERMS)

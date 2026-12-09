@@ -6,13 +6,12 @@
 .fp-camera-live { position: absolute; top: 13px; left: 16px; z-index: 1; color: #fff; font-size: 12px; font-weight: 800; border-radius: 40px; background: rgba(4, 20, 40, .7); padding: 6px 9px; }
 .fp-live-dot { display: inline-block; width: 8px; height: 8px; background: #fc635c; border-radius: 50%; margin-right: 4px; }
 .fp-camera-guides p { position: absolute; bottom: 12px; margin: 0 10px; text-align: center; color: #fff; font-weight: 750; font-size: 12px; line-height: 1.4; text-shadow: 1px 1px 5px #001226; }
-.fp-id-frame { position: absolute; inset: 14% 14% 17%; border: 3px solid #efb83e; border-radius: var(--radius); box-shadow: 0 0 0 999px rgba(5, 18, 35, .13); }
+.fp-id-frame { position: absolute; left: 50%; top: 50%; width: min(82%, 760px); aspect-ratio: 1.586; transform: translate(-50%, -50%); border: 3px solid #efb83e; border-radius: var(--radius); box-shadow: 0 0 0 999px rgba(5, 18, 35, .13); }
 .fp-face-oval { position: absolute; left: 30%; right: 30%; top: 9%; bottom: 9%; border: 3px dashed #f4b840; border-radius: 50%; box-shadow: 0 0 0 999px rgba(5, 18, 35, .1); }
 .fitpulse-identity-camera .btn { justify-self: end; }
 .fitpulse-identity-camera .field { width: 100%; }
 @media (max-width: 500px) {
- .fitpulse-identity-camera .fp-camera-preview { aspect-ratio: 4 / 3; }
- .fp-id-frame { inset: 17% 9% 20%; }
+ .fp-id-frame { width: 86%; }
  .fp-face-oval { left: 21%; right: 21%; }
  .fp-camera-live { font-size: 10px; top: 8px; left: 8px; }
  .fp-camera-guides p { font-size: 11px; }

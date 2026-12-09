@@ -15,18 +15,21 @@ test('attendance only succeeds when storage confirms a record', () => {
   assert.throws(() => service.formatResult({ result_code: 'CHECK_IN_RECORDED' }, { name: 'Member' }), { code: 'CHECK_IN_UNAVAILABLE' })
 })
 
-test('member QR payload is a short opaque reference with the same two-minute claims', () => {
+test('member QR payload expires with the membership and uses an opaque reference', () => {
   const service = new AttendanceService({ qrSecret: 'test' })
   const now = Date.UTC(2026, 0, 1)
+  const membershipEnd = new Date(now + 30 * 86_400_000).toISOString()
   const { token, claims, expiresAt } = service.issueQr({
     id: '12345678-1234-4234-8234-123456789abc', role: 'member', status: 'active',
     membershipStart: new Date(now - 86_400_000).toISOString(),
-    membershipEnd: new Date(now + 30 * 86_400_000).toISOString(), authVersion: 2
+    membershipEnd, authVersion: 2
   }, now)
   assert.equal(token.length, 22)
   assert.equal(service.isOpaqueQr(token), true)
-  assert.equal(claims.exp - claims.iat, 120)
+  assert.equal(claims.exp, Math.floor(Date.parse(membershipEnd) / 1000))
   assert.equal(expiresAt, claims.exp * 1000)
+  assert.ok(expiresAt <= Date.parse(membershipEnd))
+  assert.ok(Date.parse(membershipEnd) - expiresAt < 1000)
   assert.equal(service.verifyQrReference({
     member_id: claims.sub, qr_token_id: claims.jti,
     issued_at: new Date(claims.iat * 1000).toISOString(),
@@ -34,6 +37,21 @@ test('member QR payload is a short opaque reference with the same two-minute cla
     membership_start: new Date(claims.ms).toISOString(),
     membership_end: new Date(claims.me).toISOString(), auth_version: claims.av
   }, now).jti, claims.jti)
+})
+
+test('member QR claims cannot extend past the membership expiry', () => {
+  const service = new AttendanceService({ qrSecret: 'test' })
+  const now = Date.UTC(2026, 0, 1)
+  const issuedAt = Math.floor(now / 1000)
+  const membershipEnd = now + 30 * 86_400_000
+  const token = jwt.sign({
+    sub: 'member', jti: '12345678-1234-4234-8234-123456789abc',
+    iat: issuedAt, exp: Math.floor(membershipEnd / 1000) + 1,
+    ms: now - 86_400_000, me: membershipEnd, av: 0
+  }, 'test', {
+    algorithm: 'HS256', issuer: 'fitpulse-member-pass', audience: 'fitpulse-scanner'
+  })
+  assert.throws(() => service.verifyQr(token, now), { code: 'QR_INVALID_OR_EXPIRED' })
 })
 
 test('legacy signed member QR remains valid during rollout', () => {

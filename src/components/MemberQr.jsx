@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getMemberQr } from '../utils/memberQr'
+import { pulsyTitles } from '../../shared/pulsyEvents'
 
-export default function MemberQr({ member }) {
+export default function MemberQr({ member, latestEvent }) {
   const { token } = useAuth()
   const [qr, setQr] = useState(null)
   const [pending, setPending] = useState(true)
   const [error, setError] = useState('')
   const [refreshCount, setRefreshCount] = useState(0)
+  const lastEventId = useRef(latestEvent?.id)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -38,6 +40,16 @@ export default function MemberQr({ member }) {
 
   const refresh = () => setRefreshCount((count) => count + 1)
 
+  useEffect(() => {
+    if (
+      latestEvent?.id &&
+      lastEventId.current &&
+      latestEvent.id !== lastEventId.current &&
+      latestEvent.title === pulsyTitles.qrCheckIn
+    ) refresh()
+    lastEventId.current = latestEvent?.id
+  }, [latestEvent?.id, latestEvent?.title])
+
   return (
     <div className="member-qr-content">
       {qr ? (
@@ -55,7 +67,7 @@ export default function MemberQr({ member }) {
               alt="Your FitPulse membership QR code"
             />
             <p className="member-qr-card-expiry">
-              Single use. Refreshes every two minutes.
+              Single use. Expires with your membership and refreshes after check-in.
             </p>
             <button className="btn" type="button" onClick={refresh}>Refresh QR code</button>
           </div>

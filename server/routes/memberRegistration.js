@@ -4,6 +4,7 @@ import { gorillaEvents } from '../../shared/gorillaEvents.js'
 import { emitPayment } from '../services/fitPulseEvents.js'
 import { readEnrollmentTicket, consumeEnrollmentTicket, assertSameMember, validEmbedding } from '../services/identityProof.js'
 import { BiometricError } from '../services/biometricEngine.js'
+import { welcomeEmail } from '../services/emailTemplates.js'
 
 import {
   MemberRegistrationError
@@ -22,6 +23,8 @@ export function memberRegistrationRoutes({
   paymentMethod,
   registrationService,
   registrationWorkflow,
+  getEmailDelivery,
+  clientUrl,
   emitEvent,
   publicAccount
 }) {
@@ -34,6 +37,13 @@ export function memberRegistrationRoutes({
 
     async (req, res) => {
       try {
+        const { mailer, from } = getEmailDelivery?.() || {}
+        if (!mailer) {
+          return res.status(503).json({
+            message: 'Email delivery is unavailable. Configure SMTP before creating member accounts.'
+          })
+        }
+
         const body = req.body || {}
 
         // 1. Reject invalid input before querying Supabase.
@@ -134,6 +144,26 @@ export function memberRegistrationRoutes({
           authVersion: 0
         }
 
+        // The account is already committed. Never return the temporary password to the UI.
+        // If SMTP fails after commit, keep the account and direct the member to password reset.
+        let credentialEmailSent = false
+        try {
+          await mailer.sendMail({
+            from,
+            to: member.email,
+            ...welcomeEmail({
+              name: member.name,
+              email: member.email,
+              temporaryPassword,
+              loginUrl: clientUrl
+            })
+          })
+          credentialEmailSent = true
+        } catch (cause) {
+          const code = /^[A-Z_]{2,40}$/.test(cause?.code || '') ? cause.code : 'SMTP_ERROR'
+          console.error('Member credentials email delivery failed:', code)
+        }
+
         // Notify after commit. The opaque ID also deduplicates the creator's local alert.
         if (prepared.recordPayment) {
           emitPayment(emitEvent, {
@@ -146,13 +176,15 @@ export function memberRegistrationRoutes({
           gorillaEvents.memberCreated(member.name, member.id)
         )
 
-        // 7. Return the original credentials and member details.
+        // 7. Return safe member details and email-delivery status.
         res.set('Cache-Control', 'no-store')
 
         return res.status(201).json({
-          temporaryPassword,
+          credentialEmailSent,
           notificationId,
-          message: 'Member account created.',
+          message: credentialEmailSent
+            ? 'Member account created. Sign-in details were emailed to the member.'
+            : 'Member account created, but the credentials email could not be confirmed. Ask the member to use Forgot password.',
           member: {
             ...publicAccount(member),
             memberCode: persisted.member_code,

@@ -54,8 +54,10 @@ export function assertSameMember(proof, input) {
       normalizeIdentity(proof.firstName) === normalizeIdentity(input.firstName) &&
       normalizeIdentity(proofLastName) === normalizeIdentity(inputLastName)
     : normalizeIdentity(proof.name) === normalizeIdentity(input.name)
-  if (!namesMatch || normalizeIdentity(proof.email) !== normalizeIdentity(input.email))
-    throw new BiometricError('Make sure ID details matches with the entered details', 'ID_DETAILS_MISMATCH', 422)
+  if (!namesMatch)
+    throw new BiometricError('The entered first and last names changed after ID verification. Restart the ID check so they match the ID.', 'ID_DETAILS_MISMATCH', 422)
+  if (normalizeIdentity(proof.email) !== normalizeIdentity(input.email))
+    throw new BiometricError('The email changed after ID verification. Restart the ID check with the correct member details.', 'ID_DETAILS_MISMATCH', 422)
 }
 export function validEmbedding(input) {
   return Array.isArray(input) && input.length === 128 && input.every(value => Number.isFinite(value))
