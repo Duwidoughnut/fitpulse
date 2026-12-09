@@ -53,7 +53,6 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const [details, setDetails] = useState(() => member
     ? { ...EMPTY_DETAILS, firstName: member.firstName || '', lastName: member.lastName || '', email: member.email || '' }
     : EMPTY_DETAILS)
-  const [confirmEmail, setConfirmEmail] = useState('')
   const [method, setMethod] = useState('Cash')
   const [idType, setIdType] = useState('')
   const [consent, setConsent] = useState(false)
@@ -77,13 +76,11 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const requiresBackSide = idType && idType !== 'passport'
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
-  const emailMatches = confirmEmail.trim().toLowerCase() === details.email.trim().toLowerCase()
-  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member)) && (Boolean(member) || emailMatches)
+  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member))
   const detailErrors = {
     firstName: !normalizeNamePart(details.firstName) ? 'Enter the first name.' : '',
     lastName: !normalizeNamePart(details.lastName) ? 'Enter the last name.' : '',
     email: !details.email.trim() ? 'Enter an email address.' : !MEMBER_EMAIL_PATTERN.test(details.email.trim()) ? 'Enter a valid email address.' : '',
-    confirmEmail: !confirmEmail.trim() ? 'Re-enter the email address.' : !emailMatches ? 'The email addresses do not match.' : '',
     plan: member || (details.plan.trim() && plans.some(plan => plan.plan_name === details.plan)) ? '' : 'Select a plan.'
   }
   const showDetailError = (name) => (detailsAttempted || Boolean(details[name]?.trim?.() ?? details[name])) && detailErrors[name]
@@ -127,7 +124,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
     event.preventDefault()
     if (busy) return
     setDetailsAttempted(true)
-    const firstInvalid = ['firstName', 'lastName', 'email', ...(member ? [] : ['confirmEmail', 'plan'])].find((name) => detailErrors[name])
+    const firstInvalid = ['firstName', 'lastName', 'email', ...(member ? [] : ['plan'])].find((name) => detailErrors[name])
     if (firstInvalid) {
       setLocalError(detailErrors[firstInvalid])
       event.currentTarget.elements.namedItem(firstInvalid)?.focus()
@@ -349,14 +346,10 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
               {showDetailError('lastName') && <small className="form-error" role="alert">{detailErrors.lastName}</small>}
             </label>
             <label className="field fp-form-grid-span"><span className="fp-field-label">Email <span className="fp-required">*</span></span>
-              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); setConfirmEmail(''); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
+              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
               {showDetailError('email') && <small className="form-error" role="alert">{detailErrors.email}</small>}
             </label>
-            {!member && <label className="field fp-form-grid-span"><span className="fp-field-label">Confirm email <span className="fp-required">*</span></span>
-              <input className="clay-in" name="confirmEmail" type="email" autoComplete="off" value={confirmEmail} disabled={busy} onChange={e => setConfirmEmail(e.target.value)} required aria-invalid={showDetailError('confirmEmail') ? 'true' : undefined} />
-              {showDetailError('confirmEmail') && <small className="form-error" role="alert">{detailErrors.confirmEmail}</small>}
-              <small className="form-help">Re-enter the address to catch typos. We’ll check that its domain accepts email before continuing.</small>
-            </label>}
+            {!member && <small className="form-help fp-form-grid-span">We’ll check for an existing account and that the email domain accepts mail before continuing.</small>}
           </div>
           </fieldset>
           {!member && <fieldset className="fp-member-group">
