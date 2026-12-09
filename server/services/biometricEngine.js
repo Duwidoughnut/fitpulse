@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -17,11 +18,21 @@ export class BiometricError extends Error {
 /** Raw images and biometric templates are never written to files or application logs. */
 export function verifyBiometric(payload) {
   return new Promise((resolve, reject) => {
-    const configuredPython = process.env.FITPULSE_BIOMETRIC_PYTHON
-    // On Windows, the project setup uses the Python launcher. Linux uses python3.
-    const command = configuredPython || (process.platform === 'win32' ? 'py' : 'python3')
+    const configuredPython = String(process.env.FITPULSE_BIOMETRIC_PYTHON || '').trim().replace(/^['"]|['"]$/g, '')
+    const windowsPathOnLinux = process.platform !== 'win32' && /^[a-z]:[\\/]/i.test(configuredPython)
+    const configuredIsPath = /[\\/]/.test(configuredPython)
+    const configuredPythonUsable = Boolean(configuredPython) && !windowsPathOnLinux &&
+      (!configuredIsPath || existsSync(configuredPython))
+    // Ignore local Windows paths accidentally copied into Render's Linux env.
+    // Prefer the Docker image venv, then the platform's normal interpreter.
+    const linuxVenvPython = process.platform !== 'win32' && existsSync('/opt/venv/bin/python')
+      ? '/opt/venv/bin/python'
+      : ''
+    const command = configuredPythonUsable
+      ? configuredPython
+      : linuxVenvPython || (process.platform === 'win32' ? 'py' : 'python3')
     const args = [
-      ...(!configuredPython && process.platform === 'win32' ? ['-3'] : []),
+      ...(!configuredPythonUsable && process.platform === 'win32' ? ['-3'] : []),
       script
     ]
     const worker = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })

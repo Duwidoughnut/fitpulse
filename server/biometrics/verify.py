@@ -41,7 +41,7 @@ def configure_tesseract():
     worker cannot run OCR. An explicit environment override always wins.
     """
     explicit = os.getenv("FITPULSE_TESSERACT_EXE", "").strip().strip('"')
-    if explicit:
+    if explicit and os.path.isfile(explicit):
         pytesseract.pytesseract.tesseract_cmd = explicit
         return explicit
     installed = shutil.which("tesseract")
@@ -697,7 +697,7 @@ def main():
     except pytesseract.TesseractNotFoundError:
         # This can happen when Tesseract works in an interactive terminal but
         # the Express backend was launched without FITPULSE_TESSERACT_EXE.
-        print(json.dumps(fail("VERIFICATION_UNAVAILABLE", "Tesseract OCR was not found by the FitPulse backend. Set FITPULSE_TESSERACT_EXE to the installed tesseract.exe path and restart the server.")))
+        print(json.dumps(fail("VERIFICATION_UNAVAILABLE", "Tesseract OCR was not found by the FitPulse backend. Install Tesseract or set FITPULSE_TESSERACT_EXE to its executable path and restart the server.")))
     except pytesseract.TesseractError:
         # Do not echo stderr; some Tesseract errors include input locations.
         print(json.dumps(fail("VERIFICATION_UNAVAILABLE", "Tesseract could not read the ID. Verify the OCR installation and English language data, then try again.")))
