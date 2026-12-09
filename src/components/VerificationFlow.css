@@ -92,9 +92,6 @@
 /* Optional document upload reuses the original front/back ID cards. */
 .fp-id-mode-switch { margin: 1px 0 4px; }
 .fp-id-file { width: 100%; max-width: 100%; min-width: 0; font-size: 12px !important; }
-.fp-member-email-check { display: grid; gap: 8px; margin-top: 9px; }
-.fp-member-email-check .field { margin: 0; }
-.fp-member-email-status { display: block; margin-top: 8px; color: var(--muted, #637894); }
 .fp-id-pdf-option { display: grid; gap: 5px; padding: 11px; border: 1px solid #d7e2ee; border-radius: var(--radius); background: var(--surface, #FAF5EC); }
 .fp-id-pdf-preview { display: flex; flex-direction: column; gap: 4px; padding: 8px; overflow-wrap: anywhere; }
 .fp-id-pdf-preview span { max-width: 100%; font-size: 10px; }

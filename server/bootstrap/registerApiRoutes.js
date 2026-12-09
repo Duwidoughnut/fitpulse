@@ -99,7 +99,6 @@ export function registerApiRoutes(app, dependencies, config) {
     registrationWorkflow: memberRegistrationWorkflow,
     getEmailDelivery,
     rateLimit,
-    jwtSecret: biometricJwtSecret,
     clientUrl,
     emitEvent,
     publicAccount

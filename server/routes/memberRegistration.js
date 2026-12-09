@@ -1,11 +1,11 @@
 
 import { Router } from 'express'
-import { createHmac, randomInt } from 'node:crypto'
+import { resolveMx } from 'node:dns/promises'
 import { gorillaEvents } from '../../shared/gorillaEvents.js'
 import { emitPayment } from '../services/fitPulseEvents.js'
 import { readEnrollmentTicket, consumeEnrollmentTicket, assertSameMember, validEmbedding } from '../services/identityProof.js'
 import { BiometricError } from '../services/biometricEngine.js'
-import { memberEmailVerificationCodeEmail, welcomeEmail } from '../services/emailTemplates.js'
+import { welcomeEmail } from '../services/emailTemplates.js'
 
 import {
   MemberRegistrationError
@@ -26,7 +26,6 @@ export function memberRegistrationRoutes({
   registrationWorkflow,
   getEmailDelivery,
   rateLimit,
-  jwtSecret,
   clientUrl,
   emitEvent,
   publicAccount
@@ -36,98 +35,39 @@ export function memberRegistrationRoutes({
     ? (options) => rateLimit(options)
     : (_req, _res, next) => next()
 
-  function emailCodeHash(email, actorId, code) {
-    return createHmac('sha256', jwtSecret)
-      .update(`${actorId}\0${email}\0${code}`)
-      .digest('hex')
+  async function emailDomainHasMailRoute(email) {
+    const domain = email.slice(email.lastIndexOf('@') + 1)
+    // Reserved .test addresses are used by local fixtures and never resolve publicly.
+    if (domain.endsWith('.test') && process.env.NODE_ENV !== 'production') return true
+    const records = await resolveMx(domain)
+    return records.some(record => record.exchange && record.exchange !== '.')
   }
 
   router.post(
-    '/admin/members/email-verification/send',
+    '/admin/members/email-check',
     authenticate,
     requireRole('admin'),
-    applyRateLimit({ max: 5 }),
+    applyRateLimit({ max: 20 }),
     async (req, res) => {
       res.set('Cache-Control', 'no-store')
       const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
       if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email))
         return res.status(400).json({ message: 'Enter a valid email address.', field: 'email' })
 
-      const { mailer, from } = getEmailDelivery?.() || {}
-      if (!mailer)
-        return res.status(503).json({ message: 'Email delivery is unavailable. Configure SMTP before verifying an email.' })
-
       try {
         const database = await loadDatabase(['accounts'])
         const existing = database.accounts.some(account => String(account.email || '').trim().toLowerCase() === email)
         if (existing)
           return res.status(409).json({ message: 'An account with this email already exists.', field: 'email' })
-
-        const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-        const codeHash = emailCodeHash(email, req.user.id, code)
-        const { data: issued, error: issueError } = await supabase.rpc('issue_fitpulse_member_email_verification', {
-          p_email: email,
-          p_actor_id: req.user.id,
-          p_code_hash: codeHash
-        })
-        if (issueError) {
-          console.error('Member email verification storage failed:', issueError.code || 'DATABASE_ERROR')
-          return res.status(503).json({ message: 'Email verification is not ready. Apply the latest Supabase migration and try again.' })
-        }
-        if (issued !== true)
-          return res.status(429).json({ message: 'A code was sent recently. Wait a minute before requesting another.' })
-
-        try {
-          await mailer.sendMail({
-            from,
-            to: email,
-            ...memberEmailVerificationCodeEmail({ name: req.body?.name, code })
-          })
-        } catch (cause) {
-          await supabase.rpc('invalidate_fitpulse_member_email_verification', {
-            p_email: email,
-            p_actor_id: req.user.id
-          })
-          .then(() => {})
-          .catch(() => {})
-          console.error('Member email verification delivery failed:', cause?.code || 'SMTP_ERROR')
-          return res.status(503).json({ message: 'Could not send the verification code. Check the email and try again.' })
-        }
-        return res.json({ message: 'Verification code sent. Check the inbox and spam folder.' })
+        const hasMailRoute = await emailDomainHasMailRoute(email)
+        if (!hasMailRoute)
+          return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
+        return res.json({ valid: true, message: 'The address format and mail domain look valid. Confirm the spelling with the member.' })
       } catch (error) {
-        console.error('Member email verification request failed:', error?.code || 'UNKNOWN_ERROR')
-        return res.status(503).json({ message: 'Unable to start email verification right now.' })
-      }
-    }
-  )
-
-  router.post(
-    '/admin/members/email-verification/confirm',
-    authenticate,
-    requireRole('admin'),
-    applyRateLimit({ max: 10 }),
-    async (req, res) => {
-      res.set('Cache-Control', 'no-store')
-      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
-      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : ''
-      if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(code))
-        return res.status(400).json({ message: 'Enter the email address and six-digit code.', field: 'code' })
-      try {
-        const { data: verified, error } = await supabase.rpc('verify_fitpulse_member_email_verification', {
-          p_email: email,
-          p_actor_id: req.user.id,
-          p_code_hash: emailCodeHash(email, req.user.id, code)
-        })
-        if (error) {
-          console.error('Member email verification check failed:', error.code || 'DATABASE_ERROR')
-          return res.status(503).json({ message: 'Unable to check the verification code. Apply the latest Supabase migration and try again.' })
-        }
-        if (verified !== true)
-          return res.status(400).json({ message: 'That code is incorrect or expired. Request a new code and try again.', field: 'code' })
-        return res.json({ verified: true, message: 'Email verified.' })
-      } catch (error) {
-        console.error('Member email confirmation failed:', error?.code || 'UNKNOWN_ERROR')
-        return res.status(503).json({ message: 'Unable to confirm this email right now.' })
+        if (['ENODATA', 'ENOTFOUND', 'ENOTIMP'].includes(error?.code))
+          return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
+        console.error('Member email domain lookup failed:', error?.code || 'DNS_LOOKUP_ERROR')
+        return res.status(503).json({ message: 'Unable to check the email domain right now. Try again.' })
       }
     }
   )
@@ -216,22 +156,14 @@ export function memberRegistrationRoutes({
           })
         }
 
-        // A message accepted by SMTP does not prove the member can access this
-        // inbox. Require the short-lived code sent before ID enrollment.
-        const { data: emailVerified, error: emailVerificationError } = await supabase.rpc(
-          'consume_fitpulse_member_email_verification',
-          { p_email: input.email, p_actor_id: req.user.id }
-        )
-        if (emailVerificationError) {
-          console.error('Member email verification consume failed:', emailVerificationError.code || 'DATABASE_ERROR')
-          return res.status(503).json({ message: 'Email verification is not ready. Apply the latest Supabase migration and try again.' })
-        }
-        if (emailVerified !== true) {
-          return res.status(403).json({
-            message: 'Verify this email address before creating the member account.',
-            code: 'EMAIL_VERIFICATION_REQUIRED',
-            field: 'email'
-          })
+        try {
+          if (!(await emailDomainHasMailRoute(input.email)))
+            return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
+        } catch (cause) {
+          if (['ENODATA', 'ENOTFOUND', 'ENOTIMP'].includes(cause?.code))
+            return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
+          console.error('Member email domain lookup failed:', cause?.code || 'DNS_LOOKUP_ERROR')
+          return res.status(503).json({ message: 'Unable to check the email domain right now. Try again.' })
         }
 
         // 5. Create the Auth account and save the profile, membership, and optional payment.

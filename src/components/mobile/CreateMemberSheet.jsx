@@ -53,6 +53,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const [details, setDetails] = useState(() => member
     ? { ...EMPTY_DETAILS, firstName: member.firstName || '', lastName: member.lastName || '', email: member.email || '' }
     : EMPTY_DETAILS)
+  const [confirmEmail, setConfirmEmail] = useState('')
   const [method, setMethod] = useState('Cash')
   const [idType, setIdType] = useState('')
   const [consent, setConsent] = useState(false)
@@ -72,19 +73,17 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const [localPending, setLocalPending] = useState(false)
   const [localError, setLocalError] = useState('')
   const [detailsAttempted, setDetailsAttempted] = useState(false)
-  const [emailVerified, setEmailVerified] = useState(Boolean(member))
-  const [emailCodeSent, setEmailCodeSent] = useState(false)
-  const [emailCode, setEmailCode] = useState('')
-  const [emailVerificationMessage, setEmailVerificationMessage] = useState('')
   const busy = pending || localPending
   const requiresBackSide = idType && idType !== 'passport'
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
-  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member)) && (Boolean(member) || emailVerified)
+  const emailMatches = confirmEmail.trim().toLowerCase() === details.email.trim().toLowerCase()
+  const detailsReady = isMemberDetailsReady(details, plans, Boolean(member)) && (Boolean(member) || emailMatches)
   const detailErrors = {
     firstName: !normalizeNamePart(details.firstName) ? 'Enter the first name.' : '',
     lastName: !normalizeNamePart(details.lastName) ? 'Enter the last name.' : '',
     email: !details.email.trim() ? 'Enter an email address.' : !MEMBER_EMAIL_PATTERN.test(details.email.trim()) ? 'Enter a valid email address.' : '',
+    confirmEmail: !confirmEmail.trim() ? 'Re-enter the email address.' : !emailMatches ? 'The email addresses do not match.' : '',
     plan: member || (details.plan.trim() && plans.some(plan => plan.plan_name === details.plan)) ? '' : 'Select a plan.'
   }
   const showDetailError = (name) => (detailsAttempted || Boolean(details[name]?.trim?.() ?? details[name])) && detailErrors[name]
@@ -124,11 +123,11 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
     return resetIdScan()
   }
 
-  function submitDetails(event) {
+  async function submitDetails(event) {
     event.preventDefault()
     if (busy) return
     setDetailsAttempted(true)
-    const firstInvalid = ['firstName', 'lastName', 'email', ...(member ? [] : ['plan'])].find((name) => detailErrors[name])
+    const firstInvalid = ['firstName', 'lastName', 'email', ...(member ? [] : ['confirmEmail', 'plan'])].find((name) => detailErrors[name])
     if (firstInvalid) {
       setLocalError(detailErrors[firstInvalid])
       event.currentTarget.elements.namedItem(firstInvalid)?.focus()
@@ -138,67 +137,26 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       setLocalError('First name and last name must total 100 characters or fewer.')
       return
     }
-    if (!member && !emailVerified) {
-      setLocalError('Verify the member’s email address before continuing.')
-      return
-    }
     setLocalError('')
-    setDetails(current => ({
-      ...current,
-      firstName: normalizeNamePart(current.firstName),
-      lastName: normalizeNamePart(current.lastName),
-      email: current.email.trim().toLowerCase(),
-      phone: current.phone.trim().replace(/\s+/g, ' ')
-    }))
-    resetIdScan()
-  }
-
-  async function sendEmailVerificationCode() {
-    const email = details.email.trim().toLowerCase()
-    if (busy || !MEMBER_EMAIL_PATTERN.test(email)) {
-      setDetailsAttempted(true)
-      setLocalError('Enter a valid email address before requesting a code.')
-      return
-    }
     setLocalPending(true)
-    setLocalError('')
-    setEmailVerificationMessage('')
     try {
-      const result = await apiRequest('/admin/members/email-verification/send', {
-        token,
-        method: 'POST',
-        body: JSON.stringify({ email, name: memberFullName })
-      })
-      setEmailCodeSent(true)
-      setEmailCode('')
-      setEmailVerificationMessage(result.message || 'Check the inbox and spam folder. The code expires in 15 minutes.')
+      if (!member) {
+        await apiRequest('/admin/members/email-check', {
+          token,
+          method: 'POST',
+          body: JSON.stringify({ email: details.email.trim().toLowerCase() })
+        })
+      }
+      setDetails(current => ({
+        ...current,
+        firstName: normalizeNamePart(current.firstName),
+        lastName: normalizeNamePart(current.lastName),
+        email: current.email.trim().toLowerCase(),
+        phone: current.phone.trim().replace(/\s+/g, ' ')
+      }))
+      resetIdScan()
     } catch (cause) {
-      setLocalError(cause.message || 'Unable to send the email verification code.')
-    } finally {
-      setLocalPending(false)
-    }
-  }
-
-  async function confirmEmailVerificationCode() {
-    const email = details.email.trim().toLowerCase()
-    const code = emailCode.trim()
-    if (busy || !/^\d{6}$/.test(code)) {
-      setLocalError('Enter the six-digit code from the email.')
-      return
-    }
-    setLocalPending(true)
-    setLocalError('')
-    setEmailVerificationMessage('')
-    try {
-      const result = await apiRequest('/admin/members/email-verification/confirm', {
-        token,
-        method: 'POST',
-        body: JSON.stringify({ email, code })
-      })
-      setEmailVerified(result.verified === true)
-      setEmailVerificationMessage(result.message || 'Email verified.')
-    } catch (cause) {
-      setLocalError(cause.message || 'The email verification code could not be confirmed.')
+      setLocalError(cause.message || 'Unable to validate the email address.')
     } finally {
       setLocalPending(false)
     }
@@ -391,23 +349,14 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
               {showDetailError('lastName') && <small className="form-error" role="alert">{detailErrors.lastName}</small>}
             </label>
             <label className="field fp-form-grid-span"><span className="fp-field-label">Email <span className="fp-required">*</span></span>
-              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); setEmailVerified(false); setEmailCodeSent(false); setEmailCode(''); setEmailVerificationMessage(''); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
+              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); setConfirmEmail(''); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
               {showDetailError('email') && <small className="form-error" role="alert">{detailErrors.email}</small>}
-              {!member && !emailVerified && (
-                <div className="fp-member-email-check">
-                  <button className="btn ghost" type="button" disabled={busy || !MEMBER_EMAIL_PATTERN.test(details.email.trim())} onClick={sendEmailVerificationCode}>
-                    {emailCodeSent ? 'Resend verification code' : 'Send verification code'}
-                  </button>
-                  {emailCodeSent && <>
-                    <label className="field"><span className="fp-field-label">Six-digit email code</span>
-                      <input className="clay-in" name="emailCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={e => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} aria-label="Six-digit email verification code" />
-                    </label>
-                    <button className="btn ghost" type="button" disabled={busy || !/^\d{6}$/.test(emailCode)} onClick={confirmEmailVerificationCode}>Verify email</button>
-                  </>}
-                </div>
-              )}
-              {(emailVerificationMessage || emailVerified) && !member && <small className="fp-member-email-status" role="status">{emailVerified ? 'Email inbox verified.' : emailVerificationMessage}</small>}
             </label>
+            {!member && <label className="field fp-form-grid-span"><span className="fp-field-label">Confirm email <span className="fp-required">*</span></span>
+              <input className="clay-in" name="confirmEmail" type="email" autoComplete="off" value={confirmEmail} disabled={busy} onChange={e => setConfirmEmail(e.target.value)} required aria-invalid={showDetailError('confirmEmail') ? 'true' : undefined} />
+              {showDetailError('confirmEmail') && <small className="form-error" role="alert">{detailErrors.confirmEmail}</small>}
+              <small className="form-help">Re-enter the address to catch typos. We’ll check that its domain accepts email before continuing.</small>
+            </label>}
           </div>
           </fieldset>
           {!member && <fieldset className="fp-member-group">

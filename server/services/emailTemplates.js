@@ -80,15 +80,6 @@ export function welcomeEmail({ name, email, temporaryPassword, loginUrl }) {
   }
 }
 
-export function memberEmailVerificationCodeEmail({ name, code }) {
-  const message = 'Enter this one-time code in FitPulse to confirm that you can receive account email at this address.'
-  return {
-    subject: 'Verify your FitPulse email address',
-    text: `Hi ${name || 'there'},\n\n${message}\n\nVerification code: ${code}\n\nThis code expires in 15 minutes and can be used once. If you did not request it, ignore this message.`,
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify your FitPulse email</title></head><body style="margin:0;background:#d5dfee;font-family:Arial,Helvetica,sans-serif;color:#003049"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#d5dfee"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="560" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px;background:#f5f8fd;border-radius:24px;padding:32px"><tr><td><p style="margin:0 0 12px;color:#c45400;font-size:12px;font-weight:bold;letter-spacing:1px">FITPULSE EMAIL CHECK</p><h1 style="margin:0 0 16px;font-size:25px">Confirm this email address</h1><p style="margin:0 0 20px;line-height:1.6">Hi ${escapeHtml(name || 'there')}, ${escapeHtml(message)}</p><p style="margin:0;padding:18px;background:#e7edf7;border-radius:14px;text-align:center;font-size:30px;font-weight:800;letter-spacing:8px">${escapeHtml(code)}</p><p style="margin:20px 0 0;color:#566d80;font-size:13px;line-height:1.6">This code expires in 15 minutes and can be used once. If you did not request it, ignore this message.</p></td></tr></table></td></tr></table></body></html>`
-  }
-}
-
 export function expiryEmail({ name, expiryDate, expired }) {
   const message = expired
     ? `Dear ${name}, your FitPulse membership expired on ${expiryDate}. Please renew to restore your access. Thank you. - FitPulse`
