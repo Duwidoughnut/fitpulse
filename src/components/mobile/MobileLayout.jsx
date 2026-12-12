@@ -23,6 +23,7 @@ export default function MobileLayout({
   activeSection,
   onSectionChange,
   onCreateMember,
+  onLogout,
   role,
   className,
   mainRef,
@@ -95,6 +96,7 @@ export default function MobileLayout({
           showQr={() => setSheet('qr')}
           admin={admin}
           Icon={Icon}
+          onLogout={onLogout}
         />
         {dialogs}
         {sheet === 'qr' && (

@@ -43,9 +43,10 @@ export class ChangePasswordWorkflow {
       throw new ChangePasswordError('Current password is incorrect.', 400)
     }
 
-    const { error: updateError } = await this.repository.updateAuthPassword(
+    const { error: updateError, authVersion } = await this.repository.updateAuthPassword(
       profile.auth_user_id,
-      password
+      password,
+      account.authVersion || 0
     )
 
     if (updateError) {
@@ -56,9 +57,9 @@ export class ChangePasswordWorkflow {
       )
     }
 
-    // Preserve the existing order: update Auth, then update the profile state.
-    this.service.markPasswordChanged(account)
-    await this.repository.save(database)
+    // The guarded repository already committed security state; saving the earlier
+    // account snapshot here could overwrite a newer concurrent reset.
+    this.service.markPasswordChanged(account, authVersion)
 
     return account
   }

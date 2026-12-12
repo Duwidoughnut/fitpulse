@@ -128,7 +128,7 @@ test('equipment routes announce saved changes once and skip a repeated condition
     loadDatabase: async () => structuredClone(database),
     saveDatabase: async (saved) => { database = saved },
     emitEvent(recipient, alert) {
-      assert.deepEqual(recipient, { to: 'admins' })
+      assert.deepEqual(recipient, { to: 'admins', databaseEvent: true })
       assert.equal(database.equipment.length, 1)
       alerts.push(alert)
     }

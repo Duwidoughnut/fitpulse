@@ -1,0 +1,187 @@
+/* Shared interaction rules also cover controls inside portal dialogs. */
+button,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition-property:
+    transform, background-color, color, border-color, box-shadow, opacity !important;
+  transition-duration: 120ms !important;
+  transition-timing-function: ease-out !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, [role='button']):is(:active, [data-pressed='true']):not(:disabled):not(
+      [aria-disabled='true']
+    ):not([aria-busy='true']) {
+    transform: scale(0.96) !important;
+  }
+}
+
+:is(button, [role='button']):is(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+  transform: none !important;
+  transition: none !important;
+}
+
+.loading-button {
+  position: relative;
+}
+.loading-button-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+.loading-button[aria-busy='true'] > .loading-button-label {
+  opacity: 0;
+}
+.loading-button-indicator {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.fitpulse-toasts {
+  position: fixed;
+  z-index: 1500;
+  right: max(16px, var(--safe-right));
+  bottom: calc(20px + var(--safe-bottom));
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.fitpulse-action-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 4px 18px var(--sd);
+  border: 1px solid var(--id);
+  border-inline-start: 3px solid var(--orange);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.fitpulse-action-toast.is-error {
+  border-inline-start-color: var(--ui-error);
+}
+.fitpulse-action-toast.is-success {
+  border-inline-start-color: var(--color-primary);
+}
+.fitpulse-action-toast > span:not(.spinner) {
+  flex: 1;
+  min-width: 0;
+}
+.fitpulse-action-toast button {
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius);
+  color: inherit;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.app .date-picker-trigger:hover:not(:disabled),
+.app .date-picker-field.has-value .date-picker-trigger {
+  color: var(--orange);
+  background: var(--card2);
+}
+.app .date-picker-trigger:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.date-picker-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: 2;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  pointer-events: none;
+}
+.date-picker-trigger:is(:hover, :focus-visible) + .date-picker-tooltip {
+  display: block;
+}
+
+@media (max-width: 767px) {
+  :is(.app, #login, dialog) :is(label, .input-label, .fp-field-label, .fitpulse-section-label) {
+    font-size: 12px !important;
+    font-weight: 400 !important;
+  }
+  .fitpulse-toasts {
+    bottom: calc(82px + var(--safe-bottom));
+  }
+  body:has(.fitpulse-more-popover) .fitpulse-toasts {
+    top: calc(12px + var(--safe-top));
+    bottom: auto;
+    max-height: 30dvh;
+    overflow-y: auto;
+  }
+  body:has(#login) .fitpulse-toasts {
+    bottom: calc(20px + var(--safe-bottom));
+  }
+  .fitpulse-bottom-nav > button[aria-expanded='true'] {
+    color: var(--orange);
+    background: var(--card2);
+  }
+  .fitpulse-bottom-nav .fitpulse-more-popover {
+    position: absolute;
+    z-index: 2;
+    right: max(8px, var(--safe-right));
+    bottom: calc(100% + 8px);
+    width: min(260px, calc(100vw - 16px - var(--safe-left) - var(--safe-right)));
+    max-height: calc(100dvh - var(--bar-height) - 24px - var(--safe-top));
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--id);
+    box-shadow: 0 6px 24px var(--sd);
+  }
+  .fitpulse-bottom-nav .fitpulse-more-popover button {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 400;
+    white-space: normal;
+    text-align: left;
+  }
+  .fitpulse-bottom-nav .fitpulse-more-popover button:is(:hover, :focus-visible) {
+    background: var(--card2);
+  }
+  .fitpulse-more-popover [role='separator'] {
+    height: 1px;
+    margin: 5px 8px;
+    background: var(--id);
+  }
+  .fitpulse-bottom-nav .fitpulse-more-popover .is-danger {
+    color: var(--ui-error);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, [role='button']),
+  :is(button, [role='button']):is(:hover, :active, [data-pressed='true']) {
+    transform: none !important;
+    transition: none !important;
+  }
+  .fitpulse-nav-primary:is(:hover, :active) .fitpulse-nav-primary-icon {
+    transform: none !important;
+  }
+}

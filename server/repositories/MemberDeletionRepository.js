@@ -8,6 +8,21 @@ export class MemberDeletionRepository {
     this.supabase = supabase
   }
 
+  async beginDeletion(actorId, memberId) {
+    const { data, error } = await this.supabase.rpc('begin_fitpulse_account_deletion', {
+      p_actor_id: actorId, p_member_id: memberId
+    })
+    if (error || !data) throw deletionError('Unable to start deletion. Another deletion may be pending review; confirm migration 046 is applied.')
+    return data
+  }
+
+  async cancelDeletion(actorId, operationId) {
+    const { error } = await this.supabase.rpc('cancel_fitpulse_account_deletion', {
+      p_actor_id: actorId, p_operation_id: operationId
+    })
+    if (error) throw deletionError('The failed deletion needs administrator review before retrying.')
+  }
+
   // 1. Verify the deletion setup and account linkage.
   async checkDeletionReady(account) {
     const { data: ready, error } =

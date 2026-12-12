@@ -1,28 +1,31 @@
+import { toast, suppressToasts } from '../../utils/toast'
+import LoadingButton from '../LoadingButton'
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState
 } from 'react'
 import { createPortal } from 'react-dom'
 import { pulsyEvents, pulsyTitles } from '../../../shared/pulsyEvents'
-import { badge, expressionFor, acceptEvent } from '../../../shared/pulsyPresentation'
+import { badge, expressionFor, acceptEvent, isRecordDeletionAlert } from '../../../shared/pulsyPresentation'
 import { displayUSDate } from '../../utils/displayDate'
 import { apiRequest, apiUrl } from '../../utils/api'
 import { useAuth } from '../../auth/AuthContext'
 import PulsyArt from './PulsyArt'
 import './pulsy.css'
+import '../SettingsCards.css'
 
 export { pulsyEvents }
 
 const PulsyContext = createContext(null)
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000
-const MAX_ALERTS = 30
+const MAX_ALERTS = 100
 const VISIBLE_ALERTS = 5
 
 const DESTINATIONS = {
@@ -44,8 +47,7 @@ const ADMIN_ONLY_TITLES = new Set([
   pulsyTitles.memberDeleted,
   pulsyTitles.equipmentAdded,
   pulsyTitles.equipmentUpdated,
-  pulsyTitles.equipmentBroken,
-  pulsyTitles.deleted
+  pulsyTitles.equipmentBroken
 ])
 
 export function usePulsy() {
@@ -84,19 +86,29 @@ export function PulsyDeleteError({ message }) {
 
 export function PulsyPreference() {
   const pulsy = usePulsy()
+  const descriptionId = useId()
   if (!pulsy) return null
   return (
-    <article className="card clay pulsy-preference">
-      <h2>Notifications</h2>
-      <label className="set">
-        <span>Show Pulsy</span>
+    <article className="card clay pulsy-preference settings-utility-card">
+      <div className="settings-utility-heading">
+        <h2>Notifications</h2>
+        <p>Choose how you receive FitPulse notifications.</p>
+      </div>
+      <label className="settings-utility-control">
+        <span className="settings-utility-copy">
+          <span>Show Pulsy</span>
+          <span id={descriptionId}>When Pulsy is off, notifications appear as toasts.</span>
+        </span>
         <input
           type="checkbox"
+          role="switch"
+          aria-label="Show Pulsy"
+          className="settings-pulsy-switch"
+          aria-describedby={descriptionId}
           checked={pulsy.enabled}
           onChange={(event) => pulsy.setEnabled(event.target.checked)}
         />
       </label>
-      <p>When Pulsy is hidden, FitPulse still shows every notification and important alerts.</p>
     </article>
   )
 }
@@ -190,12 +202,7 @@ function urgentExpression(alerts) {
   return 'wink'
 }
 
-const isUrgent = (alert) => alert.title === pulsyTitles.expired || alert.title === pulsyTitles.expiring
-const priority = (alert) => (
-  alert.title === pulsyTitles.expired ? 0 : alert.title === pulsyTitles.expiring ? 1 : 2
-)
-
-function useEventStream(eventsUrl, notify, cursor, saveCursor) {
+function useEventStream(eventsUrl, notify, onSnapshot, onError, generation) {
   const { token } = useAuth()
   useEffect(() => {
     if (!token || !eventsUrl) return
@@ -210,21 +217,11 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
       if (syncing) return
       syncing = true
       try {
-        let more
-        let after = cursor.current
-        do {
-          const page = await apiRequest(`${path}/history?after=${after}`, {
-            token,
-            signal: controller.signal
-          })
-          if (controller.signal.aborted) return
-          for (const alert of page.alerts) notify(alert, alert.id)
-          more = page.more && page.next > after
-          after = page.next
-        } while (more)
-        saveCursor(after)
-      } catch {
-        // The live stream still delivers alerts when history is unavailable.
+        const requestedGeneration = generation.current
+        const page = await apiRequest(`${path}/inbox`, { token, signal: controller.signal })
+        if (!controller.signal.aborted && requestedGeneration === generation.current) onSnapshot(page.alerts)
+      } catch (cause) {
+        if (!controller.signal.aborted) onError(cause.message || 'Unable to sync notifications. Please retry.')
       } finally {
         syncing = false
       }
@@ -250,7 +247,9 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
         source.onopen = () => { retryDelay = 1200; void syncHistory() }
         source.onmessage = (event) => {
           try {
+            generation.current += 1
             notify(JSON.parse(event.data), event.lastEventId)
+            void syncHistory()
           } catch {
             // The next valid event can still be displayed.
           }
@@ -264,16 +263,21 @@ function useEventStream(eventsUrl, notify, cursor, saveCursor) {
         if (!controller.signal.aborted && ![401, 403, 404].includes(error.status)) reconnect()
       }
     }
+    void syncHistory()
     if (typeof EventSource !== 'undefined') void connect()
-    else void syncHistory()
-    const historyTimer = window.setInterval(syncHistory, 30_000)
+    const historyTimer = window.setInterval(syncHistory, 5000)
+    const syncOnFocus = () => { if (!document.hidden) void syncHistory() }
+    window.addEventListener('focus', syncOnFocus)
+    document.addEventListener('visibilitychange', syncOnFocus)
     return () => {
       controller.abort()
       window.clearTimeout(retry)
       window.clearInterval(historyTimer)
+      window.removeEventListener('focus', syncOnFocus)
+      document.removeEventListener('visibilitychange', syncOnFocus)
       source?.close()
     }
-  }, [eventsUrl, notify, token, cursor, saveCursor])
+  }, [eventsUrl, notify, token, onSnapshot, onError, generation])
 }
 
 export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', children }) {
@@ -281,19 +285,25 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
   const isStaff = role === 'admin' || role === 'staff'
   const userId = user?.id
   const storeKey = `fitpulse-pulsy:${role}:${userId}`
-  const [store, setStore] = useState(() => readStore(storeKey))
+  const [store, setStore] = useState(() => {
+    const preferences = readStore(storeKey)
+    // Never hydrate old local or seeded inbox content; Supabase is authoritative.
+    return { enabled: preferences.enabled, snoozedUntil: preferences.snoozedUntil,
+      delivered: preferences.delivered, alerts: [] }
+  })
   const alerts = Array.isArray(store.alerts) ? store.alerts : []
   const enabled = store.enabled !== false
+  const enabledRef = useRef(enabled)
   const snoozedUntil = Number(store.snoozedUntil) || 0
 
   const [now, setNow] = useState(Date.now())
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('all')
-  const [expanded, setExpanded] = useState(() => new Set())
   const [showEarlier, setShowEarlier] = useState(false)
   const [greeting, setGreeting] = useState(null)
   const [freshGreeting, setFreshGreeting] = useState(null)
-  const [toastId, setToastId] = useState(null)
+  const [toastQueue, setToastQueue] = useState([])
+  const toastId = toastQueue[0] || null
   const [toastLeaving, setToastLeaving] = useState(false)
   const [inboxError, setInboxError] = useState('')
   const [latestEvent, setLatestEvent] = useState(null)
@@ -313,15 +323,21 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
   const seen = useRef(new Set())
   const dismissed = useRef(new Set(Array.isArray(store.dismissed) ? store.dismissed : []))
   const delivered = useRef(new Set())
-  const cursor = useRef(0)
   const snoozedRef = useRef(false)
   const attentionTimer = useRef(null)
   const undoTimer = useRef(null)
   const bubbleId = useId()
+  const inboxGeneration = useRef(0)
+  const inboxLoaded = useRef(false)
 
   const snoozed = snoozedUntil > now
   const unread = alerts.filter((alert) => !alert.read).length
   const mood = toastId ? expressionFor(alerts.find(alert => alert.id === toastId)) : greeting?.expression || urgentExpression(alerts)
+
+  useLayoutEffect(() => {
+    enabledRef.current = enabled
+    if (userId && token && enabled) return suppressToasts()
+  }, [enabled, userId, token])
 
   useEffect(() => { snoozedRef.current = snoozed }, [snoozed])
   useEffect(() => {
@@ -343,10 +359,8 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
       typeof alert.message !== 'string' ||
       !['info', 'success', 'warning', 'error'].includes(alert.type)
     ) return
-    // Admin-caused events such as payments never become an admin alert.
-    if (isStaff && alert.title === pulsyTitles.payment) return
-    // Admin events only show on admin page, never on member page (req 4).
-    if (!isStaff && ADMIN_ONLY_TITLES.has(alert.title)) return
+    if (isStaff && isRecordDeletionAlert(alert)) return
+    if (!isStaff && (alert.role === 'admin' || ADMIN_ONLY_TITLES.has(alert.title))) return
     const id = typeof eventId === 'string' && eventId
       ? eventId
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -381,16 +395,20 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
     setStore((previous) => ({
       ...previous,
       alerts: [item, ...(previous.alerts || [])]
-        .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
+        .sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))
         .slice(0, MAX_ALERTS)
     }))
 
     if (!delivered.current.has(id)) {
       delivered.current.add(id)
       if (!snoozedRef.current && !alert.read) {
+        if (!enabledRef.current) {
+          toast.show(alert.type, `${alert.title}: ${alert.message}`)
+          return
+        }
         setGreeting(null)
         setToastLeaving(false)
-        setToastId(id)
+        setToastQueue(previous => [...previous, id])
         setAttention(true)
         window.clearTimeout(attentionTimer.current)
         attentionTimer.current = window.setTimeout(() => setAttention(false), 1600)
@@ -398,28 +416,30 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
     }
   }, [isStaff])
 
-  const saveCursor = useCallback((next) => {
-    if (!Number.isSafeInteger(next) || next <= cursor.current) return
-    cursor.current = next
-  }, [])
+  const syncInbox = useCallback((snapshot) => {
+    const items = (snapshot || []).filter(alert =>
+      !(isStaff && isRecordDeletionAlert(alert)) &&
+      !(!isStaff && (alert.role === 'admin' || ADMIN_ONLY_TITLES.has(alert.title))))
+    for (const item of [...items].reverse()) {
+      dismissed.current.delete(item.id)
+      if (inboxLoaded.current) notify(item, item.id)
+      else {
+        seen.current.add(item.id)
+        delivered.current.add(item.id)
+      }
+    }
+    inboxLoaded.current = true
+    setStore(previous => ({ ...previous, alerts: items }))
+    setInboxError('')
+  }, [isStaff, notify])
 
-  useEventStream(eventsUrl, notify, cursor, saveCursor)
-
-  // Retention: read items expire after seven days and the inbox is capped.
-  useEffect(() => {
-    const kept = alerts
-      .filter((alert) => !(alert.read && Date.now() - Date.parse(alert.receivedAt) > WEEK_MS))
-      .slice(0, MAX_ALERTS)
-    if (kept.length !== alerts.length) setStore((previous) => ({ ...previous, alerts: kept }))
-  }, [alerts])
+  useEventStream(eventsUrl, notify, syncInbox, setInboxError, inboxGeneration)
 
   useEffect(() => {
     writeStore(storeKey, {
-      alerts,
       enabled,
       snoozedUntil,
-      delivered: [...delivered.current],
-      dismissed: [...dismissed.current]
+      delivered: [...delivered.current].slice(-1000)
     })
   }, [storeKey, alerts, enabled, snoozedUntil, store.dismissed])
 
@@ -470,19 +490,26 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
   }, [])
 
   const setEnabled = useCallback((value) => {
+    enabledRef.current = value
     setStore((previous) => ({ ...previous, enabled: value }))
     if (!value) {
       setGreeting(null)
-      setToastId(null)
+      setToastQueue([])
     }
   }, [])
 
-  // TEAM's event API is read-only; keep inbox actions in this account's
-  // existing local store instead of calling the sidebar branch's new route.
-  const persistState = useCallback(async () => {
+  const persistState = useCallback(async (action, ids) => {
     setInboxError('')
-    return true
-  }, [])
+    try {
+      inboxGeneration.current += 1
+      await toast.promise(apiRequest('/events/state', { token, method: 'PATCH', body: JSON.stringify({ action, ids }) }), { loading: 'Updating notifications…', success: 'Notifications updated.' })
+      inboxGeneration.current += 1
+      return true
+    } catch (cause) {
+      setInboxError(cause.message || 'Unable to save notification changes. Please retry.')
+      return false
+    }
+  }, [token])
 
   const markRead = useCallback(async (ids) => {
     if (!await persistState('read', ids)) return
@@ -522,11 +549,11 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
       ? `Good ${time}! ${count ? `${count} items need your attention.` : 'All clear today.'}`
       : `Good ${time}! ${count ? `You have ${count} updates.` : "You're all set today."}`)
     setGreeting(null)
-    setToastId(null)
+    setToastQueue([])
     setOpen(true)
   }, [alerts, isStaff])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     openChat()
     window.addEventListener('resize', openChat)
@@ -603,8 +630,9 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
 
   useEffect(() => {
     if (!toastId) return undefined
-    const fade = window.setTimeout(() => setToastLeaving(true), 2000)
-    const done = window.setTimeout(() => setToastId(null), 2300)
+    setToastLeaving(false)
+    const fade = window.setTimeout(() => setToastLeaving(true), 1800)
+    const done = window.setTimeout(() => setToastQueue(previous => previous.slice(1)), 2000)
     return () => { window.clearTimeout(fade); window.clearTimeout(done) }
   }, [toastId])
 
@@ -634,25 +662,25 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
     setOpen(false)
     setFreshGreeting(null)
     setGreeting(null)
-    setToastId(null)
+    setToastQueue([])
   }, [])
 
   const clearAll = useCallback(async () => {
-    if (!await persistState('dismiss')) return
     const ids = alerts.map(alert => alert.id)
+    if (!ids.length || !await persistState('dismiss')) return
     dismissed.current = new Set([...dismissed.current, ...ids].slice(-1000))
-    setStore(previous => ({ ...previous, alerts: [], dismissed: [...dismissed.current] }))
-    setToastId(null)
+    setStore(previous => ({ ...previous, alerts: previous.alerts.filter(item => !ids.includes(item.id)), dismissed: [...dismissed.current] }))
+    setToastQueue([])
   }, [alerts, persistState])
 
   const deleteGroup = useCallback(async (group) => {
-    if (!group.items.every((item) => item.read)) return
+    const removedItems = group.items
     if (!await persistState('dismiss', group.items.map(item => item.id))) return
     const ids = new Set(group.items.map((item) => item.id))
     setRemoving((prev) => new Set([...prev, group.id]))
     window.setTimeout(() => {
       setStore((previous) => {
-        const removed = previous.alerts.filter((a) => ids.has(a.id))
+        const removed = removedItems
         dismissed.current = new Set([...dismissed.current, ...ids].slice(-1000))
         if (removed.length) {
           setUndo({ items: removed })
@@ -682,7 +710,7 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
       setStore((previous) => ({
         ...previous,
         dismissed: [...dismissed.current],
-        alerts: [...current.items, ...previous.alerts]
+        alerts: [...current.items, ...previous.alerts.filter(item => !restoredIds.has(item.id))]
           .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
           .slice(0, MAX_ALERTS)
       }))
@@ -709,30 +737,13 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
         return true
       })
       .sort((a, b) =>
-        priority(a) - priority(b) || b.receivedAt.localeCompare(a.receivedAt)
+        Date.parse(b.receivedAt) - Date.parse(a.receivedAt)
       )
-    const result = []
-    const byDay = new Map()
-    for (const alert of sorted) {
-      if (alert.title === pulsyTitles.expired) {
-        const id = `expired-${displayUSDate(alert.receivedAt)}`
-        const found = byDay.get(id)
-        if (found) {
-          found.items.push(alert)
-          continue
-        }
-        const group = { id, items: [alert], alert }
-        byDay.set(id, group)
-        result.push(group)
-      } else {
-        result.push({ id: alert.id, items: [alert], alert })
-      }
-    }
-    return result
+    return sorted.map(alert => ({ id: alert.id, items: [alert], alert }))
   }, [alerts, filter])
 
   const visibleGroups = showEarlier ? groups : groups.slice(0, VISIBLE_ALERTS)
-  const toast = toastId ? alerts.find((alert) => alert.id === toastId) : null
+  const activeToast = toastId ? alerts.find((alert) => alert.id === toastId) : null
   const showBadge = enabled && unread > 0
   const launcherStyle = position ? {
     left: position.x, top: position.y, right: 'auto', bottom: 'auto',
@@ -770,7 +781,7 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
       {children}
       <div
         className={`pulsy${dragging ? ' is-dragging' : ''}${!enabled ? ' is-disabled' : ''}${attention && enabled ? ' is-attention' : ''}`}
-        hidden={sheetOpen || (!enabled && !toast && !greeting)}
+        hidden={sheetOpen || !enabled}
         style={launcherStyle}
       >
         {enabled && (
@@ -803,12 +814,13 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
             <span>{greeting.line2}</span>
           </div>
         )}
-        {toast && !open && !snoozed && (
-          <button key={toast.id} type="button" className={`pulsy-toast${toastLeaving ? ' is-leaving' : ''}`} onClick={openChat} aria-live="polite">
-            {enabled && <PulsyArt expression={expressionFor(toast)} />}
+        {enabled && activeToast && !open && !snoozed && (
+          <button key={activeToast.id} type="button" className={`pulsy-toast${toastLeaving ? ' is-leaving' : ''}`} onClick={openChat} aria-live="polite">
+            {enabled && <PulsyArt expression={expressionFor(activeToast)} />}
             <span>
-              <strong>{toast.title}</strong>
-              <small>{toast.message}</small>
+              <strong>{activeToast.title}</strong>
+              <small>{activeToast.message}</small>
+              <time dateTime={activeToast.receivedAt}>{timeOnly(activeToast.receivedAt)}</time>
             </span>
           </button>
         )}
@@ -875,7 +887,6 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
               const label = group.items.length > 1
                 ? `${group.items.length} memberships expired`
                 : alert.title
-              const expandedGroup = expanded.has(group.id)
               const previous = visibleGroups[index - 1]
               const lastDate = previous && displayUSDate(previous.alert.receivedAt)
               const thisDate = displayUSDate(alert.receivedAt)
@@ -920,43 +931,34 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
                         </time>
                         <span className="pulsy-chip">View</span>
                         {!isStaff && alert.title === pulsyTitles.expired && (
-                          <button
+                          <LoadingButton
                             type="button"
                             className="pulsy-renew"
-                            onClick={(event) => {
+                            onClick={async (event) => {
                               event.stopPropagation()
-                              markRead(group.items.map((item) => item.id))
+                              await markRead(group.items.map((item) => item.id))
                               closeChat()
                               navigate.current?.({ section: 'Payments' })
                             }}
                           >
                             Renew
-                          </button>
+                          </LoadingButton>
                         )}
-                        {read && (
-                          <button
+                        <LoadingButton
                             type="button"
                             className="pulsy-delete-btn"
                             aria-label="Delete notification"
                             title="Delete"
                             onClick={(event) => {
                               event.stopPropagation()
-                              deleteGroup(group)
+                              return deleteGroup(group)
                             }}
                           >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                               <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6m5 4v6m4-6v6" />
                             </svg>
-                          </button>
-                        )}
+                        </LoadingButton>
                       </div>
-                      {group.items.length > 1 && expandedGroup && (
-                        <ul className="pulsy-names">
-                          {group.items.map((item) => (
-                            <li key={item.id}>{item.memberName || item.name || item.message}</li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
                   </article>
                 </div>
@@ -969,20 +971,20 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
             <button type="button" className="pulsy-link" onClick={() => setShowEarlier((value) => !value)}>
               {showEarlier ? 'Show latest' : 'Load earlier'}
             </button>
-            <button type="button" className="pulsy-link"
-              onClick={() => {
-                markRead(alerts.map((alert) => alert.id))
+            <LoadingButton type="button" className="pulsy-link"
+              onClick={async () => {
+                await markRead(alerts.map((alert) => alert.id))
                 closeChat()
                 navigate.current?.({ section: 'Notifications' })
               }}>
               See all
-            </button>
+            </LoadingButton>
           </div>
 
           {undo && (
             <div className="pulsy-undo" role="status">
               <span>Message removed.</span>
-              <button type="button" className="pulsy-link" onClick={undoDelete}>Undo</button>
+              <LoadingButton type="button" className="pulsy-link" onClick={undoDelete}>Undo</LoadingButton>
             </div>
           )}
 
@@ -993,8 +995,8 @@ export function PulsyProvider({ side = 'right', eventsUrl = '/api/events', child
             ))}
           </div>
           <div className="pulsy-footer">
-            <button type="button" className="pulsy-link" onClick={markAllRead}>Mark all as read</button>
-            <button type="button" className="pulsy-link" onClick={clearAll}>Clear all</button>
+            <LoadingButton type="button" className="pulsy-link" onClick={markAllRead}>Mark all as read</LoadingButton>
+            <LoadingButton type="button" className="pulsy-link" onClick={clearAll}>Clear all</LoadingButton>
             <button type="button" className="pulsy-link" onClick={snooze}>Snooze 1 hour</button>
           </div>
         </div>,

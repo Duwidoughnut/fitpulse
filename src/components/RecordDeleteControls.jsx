@@ -1,3 +1,5 @@
+import { toast } from '../utils/toast'
+import LoadingButton from './LoadingButton'
 import { useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
@@ -52,7 +54,7 @@ export function RecordDeleteButton({ all = false, label, disabled = false, onCli
   )
 }
 
-export default function RecordDeleteDialog({ target, onClose, onChanged, onNotice }) {
+export default function RecordDeleteDialog({ target, onClose, onChanged }) {
   const { token } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -72,6 +74,7 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
     actionLock.current = true
     setBusy(true)
     setError('')
+    const notificationId = toast.loading('Deleting records…')
     try {
       const collection = target.category === 'renewals' ? 'payments' : target.category
       const base = target.category === 'equipment' ? '/admin/equipment' :
@@ -101,11 +104,12 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
       const message = all
         ? `${result.deleted} record${result.deleted === 1 ? '' : 's'} cleared.`
         : 'Record deleted.'
-      onNotice(
-        `${message} ${refreshed ? 'Records and totals refreshed.' : 'Refresh failed. Reload the page to see the latest records.'}`
+      toast.success(
+        `${message} ${refreshed ? 'Records and totals refreshed.' : 'Refresh failed. Reload the page to see the latest records.'}`, notificationId
       )
       onClose()
     } catch (cause) {
+      toast.error(cause.message || 'Unable to delete records. Please try again.', notificationId)
       setError(cause.message || 'Unable to delete records. Please try again.')
     } finally {
       actionLock.current = false
@@ -159,14 +163,14 @@ export default function RecordDeleteDialog({ target, onClose, onChanged, onNotic
           <button className="btn ghost cancel-button" type="button" disabled={busy} onClick={onClose}>
             Cancel
           </button>
-          <button
+          <LoadingButton
             className="btn danger"
             type="submit"
             disabled={busy || (all && confirmation !== 'CLEAR')}
-          >
+           loading={busy}>
             <Icon name={all ? 'clear-data' : 'delete-data'} size={19} />
-            {busy ? 'Deleting…' : all ? 'Clear all data' : 'Delete record'}
-          </button>
+            {all ? 'Clear all data' : 'Delete record'}
+          </LoadingButton>
         </div>
       </form>
     </Dialog>

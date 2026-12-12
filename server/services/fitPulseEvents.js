@@ -51,11 +51,15 @@ export function createFitPulseEvents(supabase, validateEventSession) {
     }))
   }
 
-  async function emitEvent({ to }, { type, title, message, target }, id = randomUUID(), durableOnly = false) {
-    const event = { type, title, message, target }
+  async function emitEvent({ to, databaseEvent = false }, event, id = randomUUID()) {
     if (!supabase) {
       await broadcast(to, event, id)
       return id
+    }
+    if (databaseEvent) {
+      // Migration 048 saved this business event in the same database transaction.
+      await broadcast(to, { eventType: 'inbox_refresh' }, id)
+      return
     }
     try {
       const { data: receivedAt, error } = await supabase.rpc('insert_rocky_notification', {
@@ -64,11 +68,8 @@ export function createFitPulseEvents(supabase, validateEventSession) {
       if (error) throw error
       if (receivedAt) await broadcast(to, { ...event, receivedAt }, id)
     } catch (error) {
-      // Deliver ordinary events live if the inbox is unavailable. Scheduled
-      // alerts need a saved deduplication key and can retry on the next tick.
-      if (durableOnly) throw error
-      console.error('Rocky could not save a notification:', error.code || 'DATABASE_ERROR')
-      await broadcast(to, event, id)
+      console.error('Pulsy could not save a notification:', error.code || 'DATABASE_ERROR')
+      throw error
     }
     return id
   }
@@ -76,8 +77,20 @@ export function createFitPulseEvents(supabase, validateEventSession) {
   return { subscribe, emitEvent, disconnectSession }
 }
 
-export function emitPayment(emitEvent, { memberId, memberName, amount, method }) {
+export async function emitPayment(emitEvent, { memberId, memberName, amount, method }) {
   if (!emitEvent) return
-  emitEvent({ to: 'admins' }, gorillaEvents.payment(memberName, amount, method))
-  emitEvent({ to: { userId: memberId } }, gorillaEvents.payment(null, amount, method))
+  await Promise.all([
+    emitEvent({ to: 'admins', databaseEvent: true }, gorillaEvents.payment(memberName, amount, method)),
+    emitEvent({ to: { userId: memberId }, databaseEvent: true }, gorillaEvents.payment(null, amount, method))
+  ])
+}
+
+export async function emitDeletion(emitEvent, actor, deleted, { to = 'admins', section = 'Reports' } = {}) {
+  if (!emitEvent) return
+  return emitEvent({ to, databaseEvent: true }, {
+    type: 'info', eventType: 'deletion', title: 'Records deleted',
+    message: deleted.name ? `${deleted.name} deleted.` : `${deleted.count ?? 1} ${deleted.kind} ${deleted.count === 1 || deleted.count === undefined ? 'record was' : 'records were'} deleted.`,
+    actor: { id: actor.id, role: actor.role }, deleted,
+    timestamp: new Date().toISOString(), target: { section }
+  })
 }

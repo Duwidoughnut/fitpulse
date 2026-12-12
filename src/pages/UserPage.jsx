@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { toast } from '../utils/toast'
+import LoadingButton from '../components/LoadingButton'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import DashboardShell, { Icon } from '../components/DashboardShell'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
@@ -43,10 +45,10 @@ export default function UserPage({ user, onSignOut }) {
   const [payments, setPayments] = useState([])
   const [currentUser, setCurrentUser] = useState(user)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
   const [recordsReady, setRecordsReady] = useState(false)
   const [actionPending, setActionPending] = useState(false)
+  const actionLock = useRef(false)
   const reminderActivity = useReminderActivity(token, mobile, latestEvent)
   const load = useCallback(
     async (signal) => {
@@ -87,6 +89,11 @@ export default function UserPage({ user, onSignOut }) {
     return () => controller.abort()
   }, [load, latestEvent])
   const selectSection = useCallback((nextSection) => {
+    if (nextSection === 'Profile settings') {
+      setSettingsTab('profile')
+      setSection('Settings')
+      return
+    }
     if (nextSection === 'Notifications') setNotificationsRead(true)
     setSection(nextSection)
   }, [])
@@ -105,20 +112,19 @@ export default function UserPage({ user, onSignOut }) {
     }
   }, [section, refreshAttendance])
   const action = async (path, options, message) => {
-    if (actionPending) return false
+    if (actionLock.current) return false
+    actionLock.current = true
     setActionPending(true)
-    setNotice('')
     setError('')
     try {
 
-      const result = await apiRequest(path, { token, ...options })
+      const result = await toast.promise(apiRequest(path, { token, ...options }), { loading: 'Saving changes…', success: message })
 
       // Immediately display the updated profile.
       if (path === '/profile' && result?.user) {
         setCurrentUser(result.user)
       }
 
-      setNotice(message)
       await load()
 
 
@@ -127,6 +133,7 @@ export default function UserPage({ user, onSignOut }) {
       setError(cause.message)
       return false
     } finally {
+      actionLock.current = false
       setActionPending(false)
     }
   }
@@ -193,9 +200,9 @@ export default function UserPage({ user, onSignOut }) {
             </label>
             <p id={emailNoteId} className="form-help">Use Change email below to update your sign-in email securely.</p>
             <div className="settings-form-actions">
-              <button className="btn" type="submit" disabled={actionPending || loading}>
-                {actionPending ? 'Saving...' : 'Save changes'}
-              </button>
+              <LoadingButton className="btn" type="submit" disabled={actionPending || loading} loading={actionPending}>
+                Save changes
+              </LoadingButton>
             </div>
           </form>
           <div className="settings-email-change">
@@ -390,24 +397,17 @@ export default function UserPage({ user, onSignOut }) {
       {error && (
         <p className="member-feedback is-error" role="alert">
           {error}
-          <button
+          <LoadingButton
             type="button"
+            loading={loading}
             onClick={() => {
               setLoading(true)
-              load()
+              return load()
             }}
           >
             Retry
-          </button>
+          </LoadingButton>
         </p>
-      )}
-      {notice && (
-        <div className="member-feedback" role="status">
-          {notice}
-          <button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>
-            &times;
-          </button>
-        </div>
       )}
     </DashboardShell>
   )

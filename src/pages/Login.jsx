@@ -1,8 +1,8 @@
+import LoadingButton from '../components/LoadingButton'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../components/brand/useTheme'
 import Dialog from '../components/Dialog'
 import DoodleBackground from '../components/DoodleBackground'
-import Spinner from '../components/Spinner'
 // Lazy routes and verification dialogs open without an intermediate animation.
 import { apiRequest } from '../utils/api'
 import { pulsyEvents } from '../../shared/pulsyEvents'
@@ -24,6 +24,11 @@ const ICONS = {
     <>
       <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  face: (
+    <>
+      <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 9h.01M16 9h.01M9 15a4 4 0 0 0 6 0" />
     </>
   ),
   eyeoff: (
@@ -174,13 +179,14 @@ export default function Login({ onLogin }) {
   const [resetEmail, setResetEmail] = useState('')
   const [resetPending, setResetPending] = useState(false)
   const [resetError, setResetError] = useState('')
-  const [toast, setToast] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
   const [termsTicket, setTermsTicket] = useState('')
-  const [faceChallenge, setFaceChallenge] = useState('')
+  const [faceEmail, setFaceEmail] = useState('')
   const { dark, toggle: toggleTheme } = useTheme()
   const emailRef = useRef(null)
   const passwordRef = useRef(null)
   const submissionLock = useRef(false)
+  const resetLock = useRef(false)
 
   useEffect(() => {
     if (!lockedAccount) return undefined
@@ -196,10 +202,6 @@ export default function Login({ onLogin }) {
     if (remember) localStorage.setItem('fp_email', session.user.email.trim().toLowerCase())
     else localStorage.removeItem('fp_email')
     onLogin(session)
-  }
-  const showToast = (message) => {
-    setToast(message)
-    window.setTimeout(() => setToast(''), 2400)
   }
   const submit = async (event) => {
     event.preventDefault()
@@ -233,9 +235,6 @@ export default function Login({ onLogin }) {
       })
       if (session.requiresTerms === true && session.termsTicket) {
         setTermsTicket(session.termsTicket)
-      } else if (session.requiresFace === true && session.challenge) {
-        // No application session is issued until all face checks succeed.
-        setFaceChallenge(session.challenge)
       } else if (session.token && session.user) finishLogin(session)
       else throw new Error('Unable to start sign-in. Please try again.')
       setPassword('')
@@ -245,7 +244,7 @@ export default function Login({ onLogin }) {
       if (error.code === 'LOGIN_LOCKED') {
         setLockedAccount({
           email: normalizedEmail,
-          retryAfterSeconds: Math.max(1, Number(error.retryAfterSeconds) || 900)
+          retryAfterSeconds: Math.max(1, Number(error.retryAfterSeconds) || 60)
         })
         setPassword('')
         setShaking(false)
@@ -266,25 +265,39 @@ export default function Login({ onLogin }) {
       setPending(false)
     }
   }
+  const startFaceLogin = () => {
+    const memberEmail = (emailRef.current?.value || email).trim().toLowerCase()
+    if (!/^\S+@\S+\.\S+$/.test(memberEmail) || memberEmail.length > 254) {
+      setErrors({ email: 'Enter your member email address to use face login', password: '', general: '' })
+      emailRef.current?.focus()
+      return
+    }
+    clearErrors()
+    setEmail(memberEmail)
+    setPassword('')
+    setFaceEmail(memberEmail)
+  }
   const sendReset = async (event) => {
     event.preventDefault()
-    if (resetPending) return
+    if (resetLock.current) return
+    setResetMessage('')
     if (!/^\S+@\S+\.\S+$/.test(resetEmail.trim())) {
       setResetError('Enter a valid email address')
       return
     }
     setResetError('')
+    resetLock.current = true
     setResetPending(true)
     try {
       await apiRequest('/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email: resetEmail.trim() })
       })
-      setResetOpen(false)
-      showToast('If that email has an account, a reset link was sent')
+      setResetMessage('If that email has an account, a reset link was sent.')
     } catch (error) {
       setResetError(error.message || 'We could not send the reset link. Please try again.')
     } finally {
+      resetLock.current = false
       setResetPending(false)
     }
   }
@@ -292,19 +305,19 @@ export default function Login({ onLogin }) {
   return (
     <div id="login" className="login-with-doodles">
       <DoodleBackground />
-      <button
-        className="ib theme-fab"
-        type="button"
-        onClick={toggleTheme}
-        title="Toggle theme"
-        aria-label="Toggle theme"
-      >
-        <Icon name={dark ? 'sun' : 'moon'} />
-      </button>
       <div className="lwrap">
         <section className="hero clay">
           <div className="brandbar">
             <Brand />
+            <button
+              className="ib theme-fab"
+              type="button"
+              onClick={toggleTheme}
+              title="Toggle theme"
+              aria-label="Toggle theme"
+            >
+              <Icon name={dark ? 'sun' : 'moon'} />
+            </button>
           </div>
           <div className="hbody">
             <Dumbbell />
@@ -422,6 +435,8 @@ export default function Login({ onLogin }) {
                     />{' '}
                     Remember me
                   </label>
+                </div>
+                <div className="login-recovery-options">
                   <button
                     className="forgot-link"
                     type="button"
@@ -429,23 +444,28 @@ export default function Login({ onLogin }) {
                     onClick={() => {
                       setResetEmail(email)
                       setResetError('')
+                      setResetMessage('')
                       setResetOpen(true)
                     }}
                   >
                     Forgot password?
                   </button>
+                  <button className="btn ghost login-face-button" type="button" disabled={pending || loginLocked} onClick={startFaceLogin}>
+                    <Icon name="face" size={18} />
+                    Login with Face
+                  </button>
                 </div>
-                <button
+                <LoadingButton
                   className="btn lbtn login-submit"
                   type="submit"
                   disabled={pending || loginLocked}
                   aria-busy={pending}
+                  loading={pending}
                 >
-                  {pending && <Spinner />}
                   <span className="tx" aria-live="polite">
-                    {pending ? 'Logging in' : 'Log in'}
+                    Log in
                   </span>
-                </button>
+                </LoadingButton>
               </form>
               <p className="lfoot">Need an account? Ask your gym admin to create one for you.</p>
         </section>
@@ -458,15 +478,18 @@ export default function Login({ onLogin }) {
             onAccepted={(result) => {
               setTermsTicket('')
               if (result.session) finishLogin(result.session)
-              else setFaceChallenge(result.challenge)
             }}
           />
         )}
-        {faceChallenge && (
+        {faceEmail && (
           <FacialLoginChallenge
-            challenge={faceChallenge}
-            onCancel={() => { setFaceChallenge(''); setPassword('') }}
-            onVerified={(session) => { setFaceChallenge(''); finishLogin(session); setPassword('') }}
+            email={faceEmail}
+            onCancel={() => { setFaceEmail(''); setPassword('') }}
+            onVerified={(result) => {
+              setFaceEmail('')
+              if (result.requiresTerms) setTermsTicket(result.termsTicket)
+              else finishLogin(result)
+            }}
           />
         )}
       </Suspense>
@@ -502,21 +525,18 @@ export default function Login({ onLogin }) {
                 />
               </label>
               {resetError && <p id="login-reset-error" className="reset-error" role="alert">{resetError}</p>}
+              {resetMessage && <p className="modal-copy" role="status">{resetMessage}</p>}
               <div className="ma">
-                <button className="btn" type="submit" disabled={resetPending}>
-                  {resetPending && <Spinner />}
-                  {resetPending ? 'Sending...' : 'Send reset link'}
-                </button>
+                <LoadingButton className="btn" type="submit" disabled={resetPending} loading={resetPending}>
+                  Send reset link
+                </LoadingButton>
                 <button className="btn ghost cancel-button" type="button" disabled={resetPending} onClick={() => setResetOpen(false)}>
-                  Cancel
+                  {resetMessage ? 'Close' : 'Cancel'}
                 </button>
               </div>
             </form>
         </Dialog>
       )}
-      <div role="status" aria-live="polite" id="toast" className={`clay${toast ? ' show' : ''}`}>
-        {toast}
-      </div>
     </div>
   )
 }

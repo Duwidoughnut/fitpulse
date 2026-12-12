@@ -1,3 +1,5 @@
+import { toast } from '../../utils/toast'
+import LoadingButton from '../LoadingButton'
 import { useState } from 'react'
 import { Modal } from '../admin/AdminDialogParts'
 import IdentityCamera from '../IdentityCamera'
@@ -48,7 +50,7 @@ function readIdentityFile(file, format) {
  * verification and are never sent to the member-registration endpoint.
  * Front/back camera actions remain explicitly separate; PDF upload is one file.
  */
-export default function CreateMemberSheet({ plans, planError, onRetryPlans, planOptionLabel, pending, error, fieldError, onClose, onCreate, token, member }) {
+export default function CreateMemberSheet({ plans, planError, plansLoading, onRetryPlans, planOptionLabel, pending, error, fieldError, onClose, onCreate, token, member }) {
   const [step, setStep] = useState('details')
   const [details, setDetails] = useState(() => member
     ? { ...EMPTY_DETAILS, firstName: member.firstName || '', lastName: member.lastName || '', email: member.email || '' }
@@ -72,18 +74,29 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   const [localPending, setLocalPending] = useState(false)
   const [localError, setLocalError] = useState('')
   const [detailsAttempted, setDetailsAttempted] = useState(false)
+  const [serverErrors, setServerErrors] = useState({})
+  const [emailCheck, setEmailCheck] = useState(null)
+  const [emailWarningAccepted, setEmailWarningAccepted] = useState(false)
   const busy = pending || localPending
   const requiresBackSide = idType && idType !== 'passport'
   const uploadReady = Boolean(idPdf || (idFront && (!requiresBackSide || idBack)))
   const memberFullName = composeMemberName(details.firstName, details.lastName)
   const detailsReady = isMemberDetailsReady(details, plans, Boolean(member))
   const detailErrors = {
-    firstName: !normalizeNamePart(details.firstName) ? 'Enter the first name.' : '',
-    lastName: !normalizeNamePart(details.lastName) ? 'Enter the last name.' : '',
-    email: !details.email.trim() ? 'Enter an email address.' : !MEMBER_EMAIL_PATTERN.test(details.email.trim()) ? 'Enter a valid email address.' : '',
+    firstName: !normalizeNamePart(details.firstName) ? 'Enter the first name.' : serverErrors.firstName || '',
+    lastName: !normalizeNamePart(details.lastName) ? 'Enter the last name.' : serverErrors.lastName || '',
+    email: !details.email.trim() ? 'Enter an email address.' : !MEMBER_EMAIL_PATTERN.test(details.email.trim()) ? 'Enter a valid email address.' : serverErrors.email || '',
     plan: member || (details.plan.trim() && plans.some(plan => plan.plan_name === details.plan)) ? '' : 'Select a plan.'
   }
   const showDetailError = (name) => (detailsAttempted || Boolean(details[name]?.trim?.() ?? details[name])) && detailErrors[name]
+
+  function changeIdentity(name, value) {
+    setDetails(current => ({ ...current, [name]: value }))
+    setServerErrors({})
+    setEmailCheck(null)
+    setEmailWarningAccepted(false)
+    setLocalError('')
+  }
 
   function moveTo(next) {
     setLocalError('')
@@ -138,11 +151,12 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
     setLocalPending(true)
     try {
       if (!member) {
-        await apiRequest('/admin/members/email-check', {
-          token,
-          method: 'POST',
-          body: JSON.stringify({ email: details.email.trim().toLowerCase() })
-        })
+        const checked = emailCheck || await toast.promise(apiRequest('/admin/members/email-check', {
+          token, method: 'POST', body: JSON.stringify({ firstName: details.firstName,
+            lastName: details.lastName, email: details.email.trim().toLowerCase() })
+        }), { loading: 'Checking member details…', success: 'Member details checked.' })
+        setEmailCheck(checked)
+        if (checked.status === 'warning' && !emailWarningAccepted) return
       }
       setDetails(current => ({
         ...current,
@@ -153,6 +167,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       }))
       resetIdScan()
     } catch (cause) {
+      setServerErrors(cause.fields || (cause.field ? { [cause.field]: cause.message } : {}))
       setLocalError(cause.message || 'Unable to validate the email address.')
     } finally {
       setLocalPending(false)
@@ -225,10 +240,11 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
   }
 
   async function verifyId(frontImage, backImage, pdfDocument = null) {
+    if (busy) return
     setLocalPending(true)
     setLocalError('')
     try {
-      const result = await apiRequest('/admin/identity/verify-id', {
+      const result = await toast.promise(apiRequest('/admin/identity/verify-id', {
         token,
         method: 'POST',
         body: JSON.stringify({
@@ -239,7 +255,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           consent,
           ...(pdfDocument ? { document: pdfDocument } : { image: frontImage, ...(backImage ? { backImage } : {}) })
         })
-      })
+      }), { loading: 'Checking ID…', success: 'ID checked.' })
       setIdTicket(result.ticket)
       setIdDetails(result.details || {})
       setIdFront(null)
@@ -284,7 +300,8 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
       })
       // The existing registration handler owns password display and database errors.
       moveTo('creating')
-      await onCreate({ ...details, method, recordPayment: !member, enrollmentProof: result.enrollmentProof })
+      await onCreate({ ...details, method, recordPayment: !member, enrollmentProof: result.enrollmentProof,
+        verificationTicket: emailCheck?.verificationTicket, emailWarningAccepted })
     } catch (cause) {
       setLocalError(cause.message || 'Face verification could not be completed.')
       setFaceAttempts(count => count + 1)
@@ -338,18 +355,25 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
             <legend>Member details</legend>
           <div className="fp-verification-form-grid">
             <label className="field"><span className="fp-field-label">First name <span className="fp-required">*</span></span>
-              <input className="clay-in" name="firstName" autoComplete="given-name" value={details.firstName} onChange={e => { setDetails(d => ({ ...d, firstName: e.target.value })); if (localError) setLocalError('') }} maxLength={80} required data-autofocus aria-invalid={showDetailError('firstName') ? 'true' : undefined} />
+              <input className="clay-in" name="firstName" autoComplete="given-name" value={details.firstName} disabled={busy} onChange={e => changeIdentity('firstName', e.target.value)} maxLength={80} required data-autofocus aria-invalid={showDetailError('firstName') ? 'true' : undefined} />
               {showDetailError('firstName') && <small className="form-error" role="alert">{detailErrors.firstName}</small>}
             </label>
             <label className="field"><span className="fp-field-label">Last name <span className="fp-required">*</span></span>
-              <input className="clay-in" name="lastName" autoComplete="family-name" value={details.lastName} onChange={e => { setDetails(d => ({ ...d, lastName: e.target.value })); if (localError) setLocalError('') }} maxLength={80} required aria-invalid={showDetailError('lastName') ? 'true' : undefined} />
+              <input className="clay-in" name="lastName" autoComplete="family-name" value={details.lastName} disabled={busy} onChange={e => changeIdentity('lastName', e.target.value)} maxLength={80} required aria-invalid={showDetailError('lastName') ? 'true' : undefined} />
               {showDetailError('lastName') && <small className="form-error" role="alert">{detailErrors.lastName}</small>}
             </label>
             <label className="field fp-form-grid-span"><span className="fp-field-label">Email <span className="fp-required">*</span></span>
-              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => { setDetails(d => ({ ...d, email: e.target.value })); if (localError) setLocalError('') }} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
+              <input className="clay-in" name="email" type="email" autoComplete="email" value={details.email} readOnly={Boolean(member)} disabled={busy} onChange={e => changeIdentity('email', e.target.value)} required aria-invalid={showDetailError('email') ? 'true' : undefined} />
               {showDetailError('email') && <small className="form-error" role="alert">{detailErrors.email}</small>}
             </label>
-            {!member && <small className="form-help fp-form-grid-span">We’ll check for an existing account and that the email domain accepts mail before continuing.</small>}
+            {!member && <small className="form-help fp-form-grid-span">We’ll check for duplicate names, duplicate emails, and whether the inbox accepts mail before continuing.</small>}
+            {emailCheck?.status === 'warning' && <div className="dashboard-feedback fp-form-grid-span" role="alert">
+              <p>{emailCheck.message}</p>
+              <label className="fp-consent-row"><input type="checkbox" checked={emailWarningAccepted}
+                onChange={event => setEmailWarningAccepted(event.target.checked)} />
+                <span>I confirmed this address with the member and accept the email warning.</span>
+              </label>
+            </div>}
           </div>
           </fieldset>
           {!member && <fieldset className="fp-member-group">
@@ -375,7 +399,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           </fieldset>}
           {/* A failed plan request can be retried without losing the typed member details. */}
           {planError && <div className="dashboard-feedback is-error" role="alert">
-            {planError}<button type="button" onClick={onRetryPlans}>Reload plans</button>
+            {planError}<LoadingButton type="button" loading={plansLoading} onClick={onRetryPlans}>Reload plans</LoadingButton>
           </div>}
           {!member && <details className="fp-optional-details" open={details.phone ? true : undefined}>
             <summary>Optional contact number</summary>
@@ -386,7 +410,9 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           </details>}
           <div className="fp-verification-footer">
             <button className="btn ghost" type="button" onClick={onClose}>Cancel</button>
-            <button className="btn" type="submit" disabled={busy || !detailsReady}>Continue to ID check</button>
+            <LoadingButton className="btn" type="submit" disabled={busy || !detailsReady || (emailCheck?.status === 'warning' && !emailWarningAccepted)} loading={busy}>
+              Continue to ID check
+            </LoadingButton>
           </div>
         </form>
       )}
@@ -476,9 +502,9 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
           <div className="fp-verification-footer">
             {idInputMode === 'upload' && !uploadReady && <p>{requiresBackSide ? 'Upload both sides or one PDF.' : 'Upload the passport photo page or one PDF.'}</p>}
             <button className="btn ghost" type="button" disabled={busy} onClick={goBack}>Back</button>
-            <button className="btn" type="button" disabled={busy || !uploadReady} onClick={() => { if (!busy && validateIdInputs()) verifyId(idFront, idBack, idPdf) }}>
-              {busy ? 'Checking ID…' : 'Verify ID and continue'}
-            </button>
+            <LoadingButton className="btn" type="button" disabled={busy || !uploadReady} onClick={() => { if (!busy && validateIdInputs()) verifyId(idFront, idBack, idPdf) }} loading={busy}>
+              Verify ID and continue
+            </LoadingButton>
           </div>
         </div>
       )}
@@ -538,7 +564,7 @@ export default function CreateMemberSheet({ plans, planError, onRetryPlans, plan
             guide={{ type: 'face', stage: 'front', token, ticket: idTicket }}
             disabled={busy}
             instruction="Look straight ahead and fit your face in the oval. The camera automatically captures a clear frontal image and checks it against the ID portrait."
-            captureLabel={busy ? 'Verifying…' : 'Capture close-up and verify'}
+            captureLabel="Capture close-up and verify"
             onCapture={captureCloseup}
           />
           <div className="fp-verification-footer">

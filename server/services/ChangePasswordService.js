@@ -45,8 +45,8 @@ export class ChangePasswordService {
     return { currentPassword, password }
   }
 
-  markPasswordChanged(account) {
-    account.authVersion = (account.authVersion || 0) + 1
+  markPasswordChanged(account, authVersion) {
+    account.authVersion = authVersion ?? (account.authVersion || 0) + 1
     account.mustChangePassword = false
     return account
   }

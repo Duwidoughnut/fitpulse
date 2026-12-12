@@ -87,6 +87,6 @@ export const pulsyEvents = {
   loginLocked: () => ({
     type: 'error',
     title: pulsyTitles.loginLocked,
-    message: 'Please refresh the page to try again.'
+    message: 'Please wait 1 minute before trying again.'
   })
 }

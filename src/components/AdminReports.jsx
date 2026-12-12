@@ -1,3 +1,5 @@
+import { toast } from '../utils/toast'
+import LoadingButton from './LoadingButton'
 import { useContext, useMemo, useRef, useState } from 'react'
 import { DashboardDataContext } from './DashboardDataContext'
 import DataTable from './DataTable'
@@ -138,9 +140,9 @@ function RecordForm({ kind, record, data, busy, onSubmit, onClose }) {
           <button className="btn ghost cancel-button" type="button" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn" type="submit">
-            {busy ? 'Saving…' : record ? 'Save changes' : 'Create record'}
-          </button>
+          <LoadingButton className="btn" type="submit" loading={busy}>
+            {record ? 'Save changes' : 'Create record'}
+          </LoadingButton>
         </div>
       </fieldset>
     </form>
@@ -193,9 +195,9 @@ function RenewMembershipForm({ members, onRenew }) {
       </label>
       {fieldError && <p className="form-error" role="alert">{fieldError}</p>}
       <div className="ma">
-        <button className="btn" type="submit" disabled={!memberId.trim() || submitting}>
+        <LoadingButton className="btn" type="submit" disabled={!memberId.trim() || submitting} loading={submitting}>
           Continue to renewal
-        </button>
+        </LoadingButton>
       </div>
     </form>
   )
@@ -209,7 +211,6 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
   const [deletion, setDeletion] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const actionLock = useRef(false)
   const reports = useMemo(
     () => Object.fromEntries(REPORT_TYPES.map(([value]) => [value, buildReport(value, data)])),
@@ -224,7 +225,6 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
     : null
   const open = (mode, record, index) => {
     setError('')
-    setNotice('')
     setDialog({ mode, record, index })
   }
   const save = async (event) => {
@@ -233,6 +233,7 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
     actionLock.current = true
     setBusy(true)
     setError('')
+    const notificationId = toast.loading('Saving record…')
     try {
       const input = Object.fromEntries(new FormData(event.currentTarget))
       input.date = new Date(input.date).toISOString()
@@ -246,14 +247,15 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
       )
       setDialog(null)
       const refreshed = await onChanged()
-      setNotice(
+      toast.success(
         `Record saved. ${
           refreshed === false
             ? 'The refresh failed. Use Retry above to reload the latest records.'
             : 'Reports and dashboard totals have been refreshed.'
-        }`
+        }`, notificationId
       )
     } catch (cause) {
+      toast.error(cause.message || 'Unable to save this record. Please try again.', notificationId)
       setError(cause.message || 'Unable to save this record. Please try again.')
     } finally {
       actionLock.current = false
@@ -272,7 +274,6 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
               aria-pressed={kind === value}
               onClick={() => {
                 setKind(value)
-                setNotice('')
               }}
             >
               <Icon name={REPORT_ICONS[value]} size={17} />
@@ -323,11 +324,6 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
           )}
         </div>
       </div>
-      {notice && (
-        <p className="report-notice" role="status">
-          {notice}
-        </p>
-      )}
       <DataTable key={kind} headings={[...report.headings, 'Actions']} caption={title}>
         {report.rows.map((row, index) => (
           <tr key={report.records[index].id}>
@@ -404,7 +400,6 @@ export default function AdminReports({ data, onChanged, onMemberAction }) {
           target={deletion}
           onClose={() => setDeletion(null)}
           onChanged={onChanged}
-          onNotice={setNotice}
         />
       )}
       {dialog && (

@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import Dialog from './Dialog'
+import './SettingsCards.css'
 
 export default function PrivacyPolicy() {
   const [open, setOpen] = useState(false)
 
   return (
-    <article className="card clay">
-      <h2>Privacy Policy</h2>
-      <button className="btn ghost" type="button" onClick={() => setOpen(true)}>
+    <article className="card clay settings-utility-card">
+      <div className="settings-utility-heading">
+        <h2>Privacy Policy</h2>
+        <p>See how FitPulse handles your personal information.</p>
+      </div>
+      <button className="btn ghost settings-privacy-action" type="button" onClick={() => setOpen(true)}>
         Read privacy policy
       </button>
       {open && (

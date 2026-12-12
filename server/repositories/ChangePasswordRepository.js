@@ -1,3 +1,5 @@
+import { updatePasswordGuarded } from '../services/guardedPasswordUpdate.js'
+
 /** Supabase and database snapshot operations for the existing password change. */
 export class ChangePasswordRepository {
   constructor({ supabase, loadDatabase, saveDatabase }) {
@@ -18,8 +20,8 @@ export class ChangePasswordRepository {
       .maybeSingle()
   }
 
-  async updateAuthPassword(authUserId, password) {
-    return this.supabase.auth.admin.updateUserById(authUserId, { password })
+  async updateAuthPassword(authUserId, password, expectedAuthVersion) {
+    return updatePasswordGuarded({ supabase: this.supabase, authUserId, attributes: { password }, expectedAuthVersion })
   }
 
   async save(database) {

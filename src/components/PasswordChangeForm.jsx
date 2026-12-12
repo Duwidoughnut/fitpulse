@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { toast } from '../utils/toast'
+import LoadingButton from './LoadingButton'
+import { useRef, useId, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, passwordPolicy, passwordPolicyMessage } from '../../shared/passwordPolicy'
 import PasswordToggle from './PasswordToggle'
-import Spinner from './Spinner'
 
 export default function PasswordChangeForm() {
   const { token, login } = useAuth()
@@ -11,11 +12,12 @@ export default function PasswordChangeForm() {
   const [values, setValues] = useState({ currentPassword: '', password: '', confirmPassword: '' })
   const [visible, setVisible] = useState({})
   const [pending, setPending] = useState(false)
+  const submissionLock = useRef(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const submit = async (event) => {
     event.preventDefault()
-    if (pending) return
+    if (submissionLock.current) return
     setError('')
     setMessage('')
     if (!passwordPolicy(values.password)) {
@@ -30,9 +32,10 @@ export default function PasswordChangeForm() {
       setError('Choose a password different from your current password.')
       return
     }
+    submissionLock.current = true
     setPending(true)
     try {
-      const result = await apiRequest('/profile/change-password', {
+      const result = await toast.promise(apiRequest('/profile/change-password', {
         token,
         method: 'POST',
         body: JSON.stringify({
@@ -40,7 +43,7 @@ export default function PasswordChangeForm() {
           password: values.password,
           confirmPassword: values.confirmPassword
         })
-      })
+      }), { loading: 'Updating password…', success: 'Password updated.' })
       if (result.session) login(result.session, token)
       setValues({ currentPassword: '', password: '', confirmPassword: '' })
       setVisible({})
@@ -48,6 +51,7 @@ export default function PasswordChangeForm() {
     } catch (cause) {
       setError(cause.message || 'Could not update your password.')
     } finally {
+      submissionLock.current = false
       setPending(false)
     }
   }
@@ -100,10 +104,9 @@ export default function PasswordChangeForm() {
           {message}
         </p>
       )}
-      <button className="btn" type="submit" disabled={pending}>
-        {pending && <Spinner />}
-        {pending ? 'Updating password...' : 'Update password'}
-      </button>
+      <LoadingButton className="btn" type="submit" disabled={pending} loading={pending}>
+        Update password
+      </LoadingButton>
     </form>
   )
 }

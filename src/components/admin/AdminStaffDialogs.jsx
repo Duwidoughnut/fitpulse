@@ -3,6 +3,8 @@ import RecordDeleteDialog from '../RecordDeleteControls'
 import AccountDeleteDialog from '../AccountDeleteDialog'
 import AdminMemberDialogs from './AdminMemberDialogs'
 import AdminOperationsDialogs from './AdminOperationsDialogs'
+import MemberEmailStatus from '../MemberEmailStatus'
+import { Modal } from './AdminDialogParts'
 export { Pill, memberBadge } from './AdminStatus'
 
 // Load camera enrollment only when an admin opens the existing registration flow.
@@ -16,11 +18,11 @@ export default function AdminStaffDialogs({
   error,
   fieldError,
   planError,
+  plansLoading,
   onRetryPlans,
   deletion,
   setDeletion,
   load,
-  setNotice,
   renewals,
   money,
   date,
@@ -35,6 +37,10 @@ export default function AdminStaffDialogs({
 }) {
   return (
     <>
+      {modal?.kind === 'member-email' && <Modal title="Member account" onClose={() => setModal(null)}>
+        <MemberEmailStatus member={modal.member} credentialEmailSent={modal.credentialEmailSent}
+          token={token} onClose={() => setModal(null)} />
+      </Modal>}
       {modal?.kind === 'delete-account' && currentUser?.role === 'admin' && (
         <AccountDeleteDialog
           account={modal.member}
@@ -42,14 +48,7 @@ export default function AdminStaffDialogs({
           onDeleted={async () => {
             setModal(null)
 
-            const refreshed = await load()
-
-            setNotice(
-              `Member account deleted. ${refreshed === false
-                ? 'Refresh failed. Reload to see the latest records.'
-                : 'Records refreshed.'
-              }`
-            )
+            await load()
           }}
         />
       )}
@@ -58,7 +57,6 @@ export default function AdminStaffDialogs({
           target={deletion}
           onClose={() => setDeletion(null)}
           onChanged={load}
-          onNotice={setNotice}
         />
       )}
       {/* The mobile dashboard supplies the compact dialog presentation. */}
@@ -68,6 +66,7 @@ export default function AdminStaffDialogs({
             member={modal.kind === 'reenroll' ? modal.member : undefined}
             plans={data.membershipPlans}
             planError={planError}
+            plansLoading={plansLoading}
             onRetryPlans={onRetryPlans}
             planOptionLabel={planOptionLabel}
             pending={pending}

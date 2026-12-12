@@ -39,17 +39,18 @@ export function registerApiRoutes(app, dependencies, config) {
   const { emitEvent } = events
 
   // Rocky's stream is scoped separately from ordinary API sessions.
-  app.use('/api', eventRoutes({ authenticate, authenticateEventStream, events, jwtSecret, supabase }))
+  app.use('/api', eventRoutes({ authenticate, authenticateEventStream, events, jwtSecret, supabase, rateLimit }))
 
   app.use('/api', accountRoutes({
     authenticate, requireRole, rateLimit, loadAccount, supabase,
-    createAuthClient: createSupabaseAuthClient
+    createAuthClient: createSupabaseAuthClient,
+    emitEvent
   }))
   app.use('/api', reportRoutes({ authenticate, requireRole, loadDatabase, supabase, rateLimit, emitEvent }))
   app.use('/api', analyticsRoutes({ authenticate, requireRole, supabase }))
   app.use('/api', motivationRoutes({ authenticate }))
   app.use('/api', notificationRoutes({
-    authenticate, requireRole, rateLimit, notifications: adminNotifications
+    authenticate, requireRole, rateLimit, notifications: adminNotifications, emitEvent
   }))
 
   app.use('/api', demoAccountRoutes({
@@ -101,7 +102,9 @@ export function registerApiRoutes(app, dependencies, config) {
     rateLimit,
     clientUrl,
     emitEvent,
-    publicAccount
+    publicAccount,
+    loadAccount,
+    jwtSecret
   }))
 
   app.use(
@@ -131,22 +134,25 @@ export function registerApiRoutes(app, dependencies, config) {
     supabase,
     loadAccount,
     createSession,
-    jwtSecret: biometricJwtSecret
+    readPasswordState: async email => {
+      const { data, error } = await supabase.rpc('read_fitpulse_password_state', { p_email: email })
+      if (error) throw error
+      return data || { id: null, authVersion: null, busy: false }
+    }
   }))
   app.post('/api/auth/member-terms', rateLimit({ max: 20, keyGenerator: req => req.body?.termsTicket }), acceptMemberTermsHandler({
-    jwtSecret,
     supabase,
     loadAccount,
     createSession
   }))
 
-  registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, passwordPolicy, passwordPolicyMessage, supabase, createAuthClient: createSupabaseAuthClient, clientUrl })
+  registerPasswordRecoveryRoutes(app, { rateLimit, supabase, clientUrl, getEmailDelivery })
 
   registerCurrentUserRoutes(app, { authenticate, revokeSession, loadAccount, publicAccount, events })
 
   registerMembershipPlanRoutes(app, { authenticate, requireRole, supabase, isRetiredPlan })
 
-  registerMemberUpdateRoutes(app, { authenticate, requireRole, loadDatabase, validAccountInput, passwordPolicy, passwordPolicyMessage, supabase, publicAccount })
+  registerMemberUpdateRoutes(app, { authenticate, requireRole, loadDatabase, validAccountInput, passwordPolicy, passwordPolicyMessage, supabase, publicAccount, emitEvent })
 
   registerEquipmentRoutes(app, { authenticate, requireRole, loadDatabase, saveDatabase, supabase, emitEvent })
 
@@ -162,7 +168,8 @@ export function registerApiRoutes(app, dependencies, config) {
     createAuthClient: createSupabaseAuthClient,
     clientUrl,
     emailPattern,
-    loadAccount
+    loadAccount,
+    emitEvent
   })
 
   registerChangePasswordRoutes(app, { authenticate, rateLimit, passwordPolicy, passwordPolicyMessage, supabase, loadDatabase, saveDatabase, createAuthClient: createSupabaseAuthClient, createSession })

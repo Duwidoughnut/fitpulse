@@ -1,0 +1,625 @@
+{
+ "start": "2026-12-11T08:56:28.282Z",
+ "round": 3,
+ "idle": 0,
+ "errors": 0,
+ "status": "open",
+ "history": [
+  {
+   "at": "2026-12-11T09:00:56.799Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 10,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-11T09:03:38.937Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 1,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-11T09:06:35.308Z",
+   "mode": "manual",
+   "status": "open",
+   "fails": 14,
+   "round": 3,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": null,
+  "url": "http://127.0.0.1:50804/?route=login",
+  "root": "dist",
+  "kind": "software",
+  "category": "gym member login",
+  "primary": "Log in",
+  "rounds": 3,
+  "start": "2026-12-11T08:56:28.282Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "160ad181f60a260c:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "160ad181f60a260c",
+ "page": "http://127.0.0.1:50804/?route=login",
+ "found": {
+  "fails": [
+   {
+    "check": "copy-headline",
+    "where": "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\"",
+    "msg": "\"Make every session count.\" does not name what is sold (gym member login, gym, member, login, from flags); only the line under it does",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headline"
+    ],
+    "wheres": [
+     "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "section.lform.clay > form > div.login-recovery-options > button.forgot-link \"Forgot password?\"",
+    "msg": "a caption, label or muted line in #c2410c on #0a1f2f reads 3.24:1 (needs 4.5:1)",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "section.lform.clay > form > div.login-recovery-options > button.forgot-link \"Forgot password?\""
+    ]
+   },
+   {
+    "check": "focus-visible",
+    "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(1) > input \"Email address\"",
+    "msg": "Tab stop 2, input \"Email address\": it shows no change when focused",
+    "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "focus-visible"
+    ],
+    "wheres": [
+     "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(1) > input \"Email address\""
+    ]
+   },
+   {
+    "check": "focus-visible",
+    "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > input \"Password\"",
+    "msg": "Tab stop 3, input \"Password\": it shows no change when focused",
+    "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "focus-visible"
+    ],
+    "wheres": [
+     "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > input \"Password\""
+    ]
+   },
+   {
+    "check": "focus-visible",
+    "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > button.eye \"Show password\"",
+    "msg": "Tab stop 4, button \"Show password\": its focus change is faint: 2.85:1 against the ground, 3:1 needed",
+    "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "focus-visible"
+    ],
+    "wheres": [
+     "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > button.eye \"Show password\""
+    ]
+   },
+   {
+    "check": "focus-visible",
+    "where": "form > div.opts:nth-of-type(2) > label > input",
+    "msg": "Tab stop 5, input \"\": its focus change is faint: 1.36:1 against the ground, 3:1 needed",
+    "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "focus-visible"
+    ],
+    "wheres": [
+     "form > div.opts:nth-of-type(2) > label > input"
+    ]
+   },
+   {
+    "check": "hero-enter",
+    "where": "div#login > div.lwrap > section.hero.clay",
+    "msg": "the hero does not enter on load: no data-enter on the hero and no head line setting html.m-enter (motion.md, The hero's entrance)",
+    "fix": "put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "hero-enter"
+    ],
+    "wheres": [
+     "div#login > div.lwrap > section.hero.clay"
+    ]
+   },
+   {
+    "check": "moment-none",
+    "where": "(the page)",
+    "msg": "a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+    "fix": "deal one (moments.mjs pick --page software) and mount it in its own section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "moment-none"
+    ],
+    "wheres": [
+     "(the page)"
+    ]
+   },
+   {
+    "check": "one-heading",
+    "where": "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\"",
+    "msg": "the hero holds an h2 (1): its heading is the h1, and an h2 opens the next section (SR-5)",
+    "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "one-heading"
+    ],
+    "wheres": [
+     "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#root \"FitPulseMake every session count.Your me\"",
+    "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+    "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#root \"FitPulseMake every session count.Your me\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div#login > div.login-doodle-background",
+    "msg": "a box runs 0-1440px, outside the container lines of section 1 at 120-1320px: full width is for background layers and grounds only (SR-6)",
+    "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div#login > div.login-doodle-background"
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\"",
+    "msg": "the h2 starts 722px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\"",
+    "msg": "the h1 starts 37px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\""
+    ]
+   },
+   {
+    "check": "container",
+    "where": "page",
+    "msg": "no .wrap",
+    "fix": "put the content in one .wrap",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "container"
+    ],
+    "wheres": [
+     "page"
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "assets",
+    "where": "(the page)",
+    "msg": "the stylesheet https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap did not load (ERR_NAME_NOT_RESOLVED): the connection dropped, a network blip and not the page; run the check again",
+    "fix": "fix the path, or remove the reference",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "button-contrast",
+    "where": "section.lform.clay > form > div.login-recovery-options > button.btn.ghost \"Login with Face\"",
+    "msg": "the button \"Login with Face\" (#11304a) stands only 1.09:1 off the ground around it: it reads as part of the ground, or as switched off",
+    "fix": "give the button a fill that stands at least 1.5:1 off what is around it, or an outline in the ink",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "font-load",
+    "where": "div.lwrap > section.hero.clay > div.hbody > h1 \"Fredoka\"",
+    "msg": "\"Fredoka\" is asked for by the h1 and the h2s but never loaded (no font link or @font-face loads it): it shows in its fallback",
+    "fix": "load every family the type asks for: name it in the font link as start.mjs prints it, spelt as Google Fonts spells it, or ask for a family the page loads",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "font-load",
+    "where": "body \"Nunito\"",
+    "msg": "\"Nunito\" is asked for by the body text but never loaded (no font link or @font-face loads it): it shows in its fallback",
+    "fix": "load every family the type asks for: name it in the font link as start.mjs prints it, spelt as Google Fonts spells it, or ask for a family the page loads",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "skip-link",
+    "where": "div#login > button.ib.theme-fab \"Toggle theme\"",
+    "msg": "the first Tab stop is \"Toggle theme\", not a skip link: a keyboard user tabs through the whole nav on every visit",
+    "fix": "add the starter's skip link as the header's first child: <a class=\"skip-link\" href=\"#top\">Skip to content</a>",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks og:title, og:description, og:image, twitter:card, theme-color: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "form-fields",
+    "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(1) > input",
+    "msg": "the email field lacks autocomplete=\"email\": the phone shows the wrong keyboard and nothing fills it in",
+    "fix": "give each field its type, autocomplete and inputmode, never block paste or disable the button before a submit, and add the status line (references/system.md, Forms)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "heading-scale",
+    "where": "(the page)",
+    "msg": "the page has no visible h1",
+    "fix": "size headings by level: the h1 largest, one size per level, each level below the one above",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "orphan",
+    "where": "div#login > div.lwrap > section.lform.clay > p.lfoot \"Need an account? Ask your gym admin to c\"",
+    "msg": "its last line holds only \"you.\"",
+    "fix": "rebalance the text (text-wrap: pretty, or a shorter line) so the last line holds more than one short word",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "fold-cut",
+    "where": "div.lwrap > section.lform.clay > form > button.loading-button.btn \"Log in\"",
+    "msg": "the hero's button \"Log in\" is cut by the bottom of the first screen (48px of its 56px below the fold)",
+    "fix": "size the hero so the heading ends above the fold, or starts below it",
+    "widths": [
+     320
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 62,
+   "layout": 14
+  }
+ },
+ "open": [
+  {
+   "check": "copy-headline",
+   "where": "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\"",
+   "msg": "\"Make every session count.\" does not name what is sold (gym member login, gym, member, login, from flags); only the line under it does",
+   "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headline"
+   ],
+   "wheres": [
+    "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "section.lform.clay > form > div.login-recovery-options > button.forgot-link \"Forgot password?\"",
+   "msg": "a caption, label or muted line in #c2410c on #0a1f2f reads 3.24:1 (needs 4.5:1)",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "section.lform.clay > form > div.login-recovery-options > button.forgot-link \"Forgot password?\""
+   ]
+  },
+  {
+   "check": "focus-visible",
+   "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(1) > input \"Email address\"",
+   "msg": "Tab stop 2, input \"Email address\": it shows no change when focused",
+   "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "focus-visible"
+   ],
+   "wheres": [
+    "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(1) > input \"Email address\""
+   ]
+  },
+  {
+   "check": "focus-visible",
+   "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > input \"Password\"",
+   "msg": "Tab stop 3, input \"Password\": it shows no change when focused",
+   "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "focus-visible"
+   ],
+   "wheres": [
+    "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > input \"Password\""
+   ]
+  },
+  {
+   "check": "focus-visible",
+   "where": "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > button.eye \"Show password\"",
+   "msg": "Tab stop 4, button \"Show password\": its focus change is faint: 2.85:1 against the ground, 3:1 needed",
+   "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "focus-visible"
+   ],
+   "wheres": [
+    "section.lform.clay:nth-of-type(2) > form > label.inp:nth-of-type(2) > button.eye \"Show password\""
+   ]
+  },
+  {
+   "check": "focus-visible",
+   "where": "form > div.opts:nth-of-type(2) > label > input",
+   "msg": "Tab stop 5, input \"\": its focus change is faint: 1.36:1 against the ground, 3:1 needed",
+   "fix": "keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "focus-visible"
+   ],
+   "wheres": [
+    "form > div.opts:nth-of-type(2) > label > input"
+   ]
+  },
+  {
+   "check": "hero-enter",
+   "where": "div#login > div.lwrap > section.hero.clay",
+   "msg": "the hero does not enter on load: no data-enter on the hero and no head line setting html.m-enter (motion.md, The hero's entrance)",
+   "fix": "put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "hero-enter"
+   ],
+   "wheres": [
+    "div#login > div.lwrap > section.hero.clay"
+   ]
+  },
+  {
+   "check": "moment-none",
+   "where": "(the page)",
+   "msg": "a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)",
+   "fix": "deal one (moments.mjs pick --page software) and mount it in its own section",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "moment-none"
+   ],
+   "wheres": [
+    "(the page)"
+   ]
+  },
+  {
+   "check": "one-heading",
+   "where": "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\"",
+   "msg": "the hero holds an h2 (1): its heading is the h1, and an h2 opens the next section (SR-5)",
+   "fix": "give each section one h2, first in its .wrap, and the hero only its h1",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "one-heading"
+   ],
+   "wheres": [
+    "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#root \"FitPulseMake every session count.Your me\"",
+   "msg": "a <div> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)",
+   "fix": "build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#root \"FitPulseMake every session count.Your me\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div#login > div.login-doodle-background",
+   "msg": "a box runs 0-1440px, outside the container lines of section 1 at 120-1320px: full width is for background layers and grounds only (SR-6)",
+   "fix": "keep it inside the container lines (.wrap): full width is for background layers and grounds only",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div#login > div.login-doodle-background"
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\"",
+   "msg": "the h2 starts 722px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div.lwrap > section.lform.clay > div.fhead > h2 \"Welcome back\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\"",
+   "msg": "the h1 starts 37px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "div.lwrap > section.hero.clay > div.hbody > h1 \"Make every session count.\""
+   ]
+  },
+  {
+   "check": "container",
+   "where": "page",
+   "msg": "no .wrap",
+   "fix": "put the content in one .wrap",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "container"
+   ],
+   "wheres": [
+    "page"
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 10,
+ "at": "2026-12-11T09:06:35.310Z",
+ "openTold": true
+}

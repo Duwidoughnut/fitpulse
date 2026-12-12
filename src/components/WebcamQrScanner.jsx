@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import LoadingButton from './LoadingButton'
 
 export default function WebcamQrScanner({ onScan }) {
   const videoRef = useRef(null)
   const [scanning, setScanning] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -20,6 +22,7 @@ export default function WebcamQrScanner({ onScan }) {
       stop()
       setError(cause.name === 'NotAllowedError' ? 'Allow camera access, then try again.' : cause.message)
       setScanning(false)
+      setStarting(false)
     }
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia)
@@ -41,6 +44,7 @@ export default function WebcamQrScanner({ onScan }) {
       const video = videoRef.current
       video.srcObject = stream
       await video.play()
+      if (!stopped) setStarting(false)
       const scan = async () => {
         if (stopped) return
         const codes = video.readyState >= 2 ? await detector.detect(video) : []
@@ -61,16 +65,18 @@ export default function WebcamQrScanner({ onScan }) {
 
   return (
     <section className="webcam-qr" aria-label="Webcam QR scanner">
-      <button
+      <LoadingButton
         className="btn ghost"
         type="button"
+        loading={starting}
         onClick={() => {
           setError('')
+          setStarting(!scanning)
           setScanning(!scanning)
         }}
       >
-        {scanning ? 'Stop camera' : 'Scan QR with webcam'}
-      </button>
+        {scanning && !starting ? 'Stop camera' : 'Scan QR with webcam'}
+      </LoadingButton>
       {scanning && (
         <>
           <video ref={videoRef} muted playsInline aria-label="QR camera preview" />

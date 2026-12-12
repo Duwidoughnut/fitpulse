@@ -1,3 +1,4 @@
+import LoadingButton from '../components/LoadingButton'
 import PasswordChangeForm from '../components/PasswordChangeForm'
 import { useAuth } from '../auth/AuthContext'
 import '../styles/dashboard-features.css'
@@ -12,9 +13,9 @@ export default function ChangePasswordPage({ onSignOut }) {
         <p className="form-help">Choose your own password before continuing to FitPulse.</p>
         <PasswordChangeForm />
         {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
-        <button className="btn ghost" type="button" onClick={onSignOut} disabled={signOutPending}>
-          {signOutPending ? 'Logging out…' : 'Log out'}
-        </button>
+        <LoadingButton className="btn ghost" type="button" onClick={onSignOut} disabled={signOutPending} loading={signOutPending}>
+          Log out
+        </LoadingButton>
       </section>
     </main>
   )

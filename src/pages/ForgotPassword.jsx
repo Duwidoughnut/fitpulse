@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { toast } from '../utils/toast'
+import LoadingButton from '../components/LoadingButton'
+import { useRef, useState } from 'react'
 import { apiRequest } from '../utils/api'
-import Spinner from '../components/Spinner'
 import './Login.css'
 
 export default function ForgotPassword({ navigate }) {
@@ -8,21 +9,24 @@ export default function ForgotPassword({ navigate }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const submissionLock = useRef(false)
   const submit = async (event) => {
     event.preventDefault()
-    if (pending) return
+    if (submissionLock.current) return
     setError('')
     setMessage('')
+    submissionLock.current = true
     setPending(true)
     try {
-      const result = await apiRequest('/auth/forgot-password', {
+      const result = await toast.promise(apiRequest('/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim().toLowerCase() })
-      })
+      }), { loading: 'Sending reset link…', success: result => result.message })
       setMessage(result.message)
     } catch (cause) {
       setError(cause.message)
     } finally {
+      submissionLock.current = false
       setPending(false)
     }
   }
@@ -56,10 +60,9 @@ export default function ForgotPassword({ navigate }) {
             </p>
           )}
           {message && <p role="status">{message}</p>}
-          <button className="btn lbtn" disabled={pending}>
-            {pending && <Spinner />}
-            {pending ? 'Sending...' : 'Send reset link'}
-          </button>
+          <LoadingButton className="btn lbtn" disabled={pending} loading={pending}>
+            Send reset link
+          </LoadingButton>
           <button className="btn ghost cancel-button" type="button" onClick={() => navigate('login')}>
             Back to login
           </button>

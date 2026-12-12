@@ -1,3 +1,4 @@
+import LoadingButton from '../LoadingButton'
 import DataTable from '../DataTable'
 import { RecordDeleteButton } from '../RecordDeleteControls'
 import EquipmentCategorySelect from '../EquipmentCategorySelect'
@@ -64,7 +65,7 @@ export default function AdminEquipmentSection({ data, loading, pending, act, set
                     >
                       <Icon name="edit" size={19} />
                     </button>
-                    <button
+                    <LoadingButton
                       className="report-icon-button"
                       type="button"
                       title="Mark inspected"
@@ -79,7 +80,7 @@ export default function AdminEquipmentSection({ data, loading, pending, act, set
                       }
                     >
                       <Icon name="inspection" size={19} />
-                    </button>
+                    </LoadingButton>
                     <button
                       className="report-icon-button"
                       type="button"

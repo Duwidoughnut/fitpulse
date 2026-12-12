@@ -233,3 +233,61 @@
   border-top: 1px solid var(--id);
   gap: 12px;
 }
+
+/* Capture login theme values before the shared verification panel overrides them. */
+#login {
+  --login-face-ink: var(--text);
+  --login-face-muted: var(--muted);
+}
+
+#login .fitpulse-face-login-dialog {
+  --dialog-surface: var(--card);
+  --dialog-ink: var(--login-face-ink);
+  --muted: var(--login-face-muted);
+  min-width: 0;
+  color-scheme: inherit;
+  overflow-wrap: anywhere;
+}
+
+#login .fitpulse-face-login-dialog :is(.mh h2, h3, .fp-verification-progress-item) {
+  color: var(--dialog-ink);
+}
+
+#login .fitpulse-face-login-dialog :is(.fp-verification-subtitle, .fp-verification-hint, .fp-verification-footer p) {
+  color: var(--muted);
+}
+
+#login .fitpulse-face-login-dialog :is(.btn.ghost, .dialog-close, .fp-verification-checks div) {
+  color: var(--dialog-ink);
+  background: var(--card2);
+  border-color: var(--muted);
+}
+
+#login .fitpulse-face-login-dialog :is(.btn, .dialog-close) {
+  min-height: 44px;
+}
+
+#login .fitpulse-face-login-dialog .fp-camera-preview {
+  max-width: 100%;
+  max-height: min(32svh, 300px);
+}
+
+#login .fitpulse-face-login-dialog .fp-verification-content {
+  gap: 10px;
+}
+
+#login .fitpulse-face-login-dialog .fp-verification-footer {
+  padding-top: 12px;
+  gap: 8px;
+}
+
+#login .fitpulse-face-login-dialog :is(.form-error, .fp-live-feedback, .fp-auto-capture-status) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  #login .fitpulse-face-login-dialog .fp-verification-footer .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

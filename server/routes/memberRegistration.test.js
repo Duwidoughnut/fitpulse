@@ -25,6 +25,7 @@ function createTestApp(options = {}) {
     profileLookups: 0,
     workflowCalls: [],
     emailMessages: [],
+    passwordUpdates: [],
     events: []
   }
 
@@ -83,6 +84,14 @@ function createTestApp(options = {}) {
   // Fake Supabase client.
   // It supports only the profile lookup this route performs.
   const supabase = {
+    auth: { admin: { async updateUserById(id, attributes) {
+      calls.passwordUpdates.push({ id, attributes })
+      return { data: { user: { id } } }
+    } } },
+    async rpc(name) {
+      return { data: name === 'claim_fitpulse_credential_email'
+        ? options.deliveryAlreadyComplete ? null : { id: MEMBER_ID, auth_user_id: AUTH_ID, name: 'Mia Cruz', email: 'mia@example.test' } : true }
+    },
     from(table) {
       assert.equal(table, 'users')
 
@@ -187,10 +196,10 @@ function createTestApp(options = {}) {
     async loadDatabase(sections) {
       calls.databaseLoads++
 
-      assert.deepEqual(sections, ['accounts', 'payments'])
+      assert.ok(JSON.stringify(sections) === JSON.stringify(['accounts', 'payments']) || JSON.stringify(sections) === JSON.stringify(['accounts']))
 
       return {
-        accounts: options.duplicateLoadedEmail
+        accounts: options.duplicateLoadedName ? [{ id: 'member-old', name: '  MIA   CRUZ ', email: 'other@example.test' }] : options.duplicateLoadedEmail
           ? [{
               id: 'member-old',
               email: 'MIA@example.test'
@@ -215,10 +224,13 @@ function createTestApp(options = {}) {
     },
 
     supabase,
+    loadAccount: async () => ({ id: MEMBER_ID, authUserId: AUTH_ID, role: 'user', name: 'Mia Cruz', email: 'mia@example.test',
+      plan: 'Monthly', membershipStart: DATE, membershipEnd: END_DATE }),
     validAccountInput,
     paymentMethod,
     registrationService,
     registrationWorkflow,
+    verifyEmail: async () => options.emailVerification || { status: 'safe' },
     getEmailDelivery() {
       if (options.emailUnavailable) return { mailer: null, from: '' }
       return {
@@ -257,7 +269,7 @@ function createTestApp(options = {}) {
 }
 
 // Send a real HTTP request to a temporary local test server.
-async function postRegistration(app, overrides = {}) {
+async function postRegistration(app, overrides = {}, path = '/api/admin/members') {
   const server = app.listen(0, '127.0.0.1')
 
   try {
@@ -267,7 +279,7 @@ async function postRegistration(app, overrides = {}) {
     })
 
     const response = await fetch(
-      `http://127.0.0.1:${server.address().port}/api/admin/members`,
+      `http://127.0.0.1:${server.address().port}${path}`,
       {
         method: 'POST',
         headers: {
@@ -330,7 +342,7 @@ test('returns HTTP 201 and emails sign-in details without exposing the temporary
   assert.match(calls.emailMessages[0].text, new RegExp(TEMP_PASSWORD.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   assert.match(calls.emailMessages[0].text, /https:\/\/fitpulse\.example/)
   assert.deepEqual(calls.events, [{
-    recipient: { to: 'admins' },
+    recipient: { to: 'admins', databaseEvent: true },
     alert: {
       type: 'success',
       title: 'New member created',
@@ -356,9 +368,9 @@ test('refuses member creation before account changes when email delivery is unav
 test('keeps the created account when SMTP fails and never returns its temporary password', async () => {
   const { app, calls } = createTestApp({ emailError: true })
   const response = await postRegistration(app)
-  assert.equal(response.status, 201)
+  assert.equal(response.status, 202)
   assert.equal(response.body.credentialEmailSent, false)
-  assert.match(response.body.message, /use Forgot password/)
+  assert.match(response.body.message, /Resend email/)
   assert.equal(response.body.temporaryPassword, undefined)
   assert.equal(calls.workflowCalls.length, 1)
   assert.equal(calls.emailMessages.length, 1)
@@ -560,4 +572,67 @@ test('rejects ID/name edits after facial verification', async () => {
   assert.equal(response.status, 422)
   assert.equal(response.body.message, 'The entered first and last names changed after ID verification. Restart the ID check so they match the ID.')
   assert.equal(calls.workflowCalls.length, 0)
+})
+
+test('step one returns both duplicate name and duplicate email errors inline', async () => {
+  const { app } = createTestApp({ duplicateLoadedName: true })
+  const response = await postRegistration(app, { email: 'other@example.test' }, '/api/admin/members/email-check')
+  assert.equal(response.status, 409)
+  assert.match(response.body.fields.lastName, /full name/)
+  assert.match(response.body.fields.email, /email/)
+})
+
+test('step one blocks a fake inbox rejected by Reacher', async () => {
+  const { app, calls } = createTestApp({ emailVerification: { status: 'invalid', message: 'This inbox cannot receive mail.' } })
+  const response = await postRegistration(app, {}, '/api/admin/members/email-check')
+  assert.equal(response.status, 422)
+  assert.equal(response.body.field, 'email')
+  assert.equal(calls.workflowCalls.length, 0)
+})
+
+test('uncertain inboxes require explicit admin acceptance before creation', async () => {
+  const { app, calls } = createTestApp({ emailVerification: { status: 'warning', message: 'Reacher timed out.' } })
+  const check = await postRegistration(app, {}, '/api/admin/members/email-check')
+  assert.equal(check.status, 200)
+  assert.equal(check.body.status, 'warning')
+  assert.equal(typeof check.body.verificationTicket, 'string')
+  const blocked = await postRegistration(app, { verificationTicket: check.body.verificationTicket })
+  assert.equal(blocked.status, 409)
+  const accepted = await postRegistration(app, { verificationTicket: check.body.verificationTicket, emailWarningAccepted: true })
+  assert.equal(accepted.status, 201)
+  assert.equal(calls.workflowCalls.length, 1)
+})
+
+test('registration rejects a duplicate normalized name even when step one is bypassed', async () => {
+  const { app, calls } = createTestApp({ duplicateLoadedName: true })
+  const response = await postRegistration(app)
+  assert.equal(response.status, 409)
+  assert.equal(response.body.field, 'lastName')
+  assert.equal(calls.workflowCalls.length, 0)
+})
+
+test('resend emails replacement credentials for the saved member without creating another member', async () => {
+  const { app, calls } = createTestApp()
+  const response = await postRegistration(app, {}, `/api/admin/members/${MEMBER_ID}/resend-email`)
+  assert.equal(response.status, 200)
+  assert.equal(response.body.credentialEmailSent, true)
+  assert.equal(calls.workflowCalls.length, 0)
+  assert.equal(calls.passwordUpdates.length, 1)
+  assert.equal(calls.emailMessages.length, 1)
+  assert.match(calls.emailMessages[0].text, /Monthly/)
+})
+
+test('resend failure never returns a done response', async () => {
+  const { app } = createTestApp({ emailError: true })
+  const response = await postRegistration(app, {}, `/api/admin/members/${MEMBER_ID}/resend-email`)
+  assert.equal(response.status, 503)
+  assert.notEqual(response.body.credentialEmailSent, true)
+})
+
+test('resend refuses completed credentials before updating Auth', async () => {
+  const { app, calls } = createTestApp({ deliveryAlreadyComplete: true })
+  const response = await postRegistration(app, {}, `/api/admin/members/${MEMBER_ID}/resend-email`)
+  assert.equal(response.status, 409)
+  assert.equal(calls.passwordUpdates.length, 0)
+  assert.equal(calls.emailMessages.length, 0)
 })

@@ -75,7 +75,7 @@ export class ReportWorkflow {
     if (this.onPaymentRecorded && kind === 'payments' && !existing) {
       const member = database.accounts.find((account) => account.id === body.memberId)
       const method = database.paymentMethods.find((item) => item.method_id === values.method_id)
-      this.onPaymentRecorded({
+      await this.onPaymentRecorded({
         memberId: member.id,
         memberName: member.name,
         amount: values.amount_paid,
@@ -93,7 +93,7 @@ export class ReportWorkflow {
   }
 
   // Delete one record.
-  async delete({ kind, recordId }) {
+  async delete({ kind, recordId, actorId }) {
     const collection =
       this.service.getCollection(kind)
 
@@ -101,7 +101,9 @@ export class ReportWorkflow {
 
     await this.repository.deleteRecord({
       collection,
-      id: recordId
+      id: recordId,
+      actorId,
+      kind
     })
 
     return {
@@ -110,7 +112,7 @@ export class ReportWorkflow {
   }
 
   // Clear a report category.
-  async clear({ kind, body }) {
+  async clear({ kind, body, actorId }) {
     this.service.getCollection(kind)
 
     const category =
@@ -118,7 +120,8 @@ export class ReportWorkflow {
 
     const deleted =
       await this.repository.clearCategory(
-        category
+        category,
+        actorId
       )
 
     return {

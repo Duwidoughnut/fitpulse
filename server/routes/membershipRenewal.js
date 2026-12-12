@@ -118,7 +118,7 @@ export function membershipRenewalRoutes({
         }
 
         // 5. Respond only after the database operation succeeds
-        emitPayment(emitEvent, result.payment)
+        await emitPayment(emitEvent, result.payment)
         return res.json({
           member: publicAccount(result.member),
           payment: result.payment

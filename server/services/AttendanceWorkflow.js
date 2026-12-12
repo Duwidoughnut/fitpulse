@@ -58,7 +58,7 @@ export class AttendanceWorkflow {
     // Replayed scanner requests already have an attendance record.
     if (formatted.status === 201) {
       try {
-        this.onRecorded?.(member)
+        await this.onRecorded?.(member)
       } catch (error) {
         console.error('Attendance notification failed:', error.code || error.name)
       }

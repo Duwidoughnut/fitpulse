@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getMemberQr } from '../utils/memberQr'
 import { pulsyTitles } from '../../shared/pulsyEvents'
+import LoadingButton from './LoadingButton'
 
 export default function MemberQr({ member, latestEvent }) {
   const { token } = useAuth()
@@ -38,7 +39,15 @@ export default function MemberQr({ member, latestEvent }) {
     }
   }, [token, member?.id, member?.membershipStart, member?.membershipEnd, member?.status, refreshCount])
 
-  const refresh = () => setRefreshCount((count) => count + 1)
+  const refresh = () => {
+    setPending(true)
+    setRefreshCount((count) => count + 1)
+  }
+  const refreshButton = (
+    <LoadingButton className="btn" type="button" loading={pending} onClick={refresh}>
+      Refresh QR code
+    </LoadingButton>
+  )
 
   useEffect(() => {
     if (
@@ -69,18 +78,14 @@ export default function MemberQr({ member, latestEvent }) {
             <p className="member-qr-card-expiry">
               Single use. Expires with your membership and refreshes after check-in.
             </p>
-            <button className="btn" type="button" onClick={refresh}>Refresh QR code</button>
+            {refreshButton}
           </div>
         </section>
       ) : (
         pending && <p role="status">Loading your member QR code...</p>
       )}
-      {error && (
-        <>
-          <p className="photo-error" role="alert">{error}</p>
-          <button className="btn" type="button" onClick={refresh}>Retry</button>
-        </>
-      )}
+      {error && <p className="photo-error" role="alert">{error}</p>}
+      {!qr && refreshButton}
       <p className="member-caption">Show this code at the front desk to check in.</p>
     </div>
   )

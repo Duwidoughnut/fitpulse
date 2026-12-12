@@ -64,6 +64,7 @@ function accountFromRow(row, roleById, subscription, planById) {
     subscriptionCreatedAt: subscription?.created_at || null,
     planId: subscription?.plan_id || null,
     mustChangePassword: Boolean(row.must_change_password),
+    credentialEmailSent: Boolean(row.credential_email_sent_at),
     authVersion: Number(row.auth_version || 0),
     avatarId: row.avatar_path || ''
   }

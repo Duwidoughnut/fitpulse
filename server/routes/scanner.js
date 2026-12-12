@@ -38,9 +38,11 @@ export function scannerRoutes({ loadAccount, authenticate, requireRole, rateLimi
       supabase,
       loadAccount
     }),
-    onRecorded(member) {
-      emitEvent?.({ to: 'admins' }, gorillaEvents.qrCheckIn(member.name))
-      emitEvent?.({ to: { userId: member.id } }, gorillaEvents.qrCheckIn())
+    async onRecorded(member) {
+      await Promise.all([
+        emitEvent?.({ to: 'admins', databaseEvent: true }, gorillaEvents.qrCheckIn(member.name)),
+        emitEvent?.({ to: { userId: member.id }, databaseEvent: true }, gorillaEvents.qrCheckIn())
+      ])
     }
   })
 

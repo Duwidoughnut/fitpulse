@@ -28,6 +28,8 @@ import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthProvider } from '/src/auth/AuthContext.jsx'
 import RecordDeleteDialog from '/src/components/RecordDeleteControls.jsx'
+import Toaster from '/src/components/Toaster.jsx'
+import { getToasts, toast } from '/src/utils/toast.js'
 
 localStorage.setItem('fitpulse-session', JSON.stringify({
   token: 'isolated-browser-fixture', user: { role: 'admin' }
@@ -35,21 +37,19 @@ localStorage.setItem('fitpulse-session', JSON.stringify({
 window.clearTest = { refreshed: 0, refreshFails: false }
 function Fixture() {
   const [target, setTarget] = useState(null)
-  const [notice, setNotice] = useState('')
   return <AuthProvider><main className="app admin-app">
     {['attendance', 'payments', 'renewals', 'maintenance', 'notifications'].map(category =>
       <button key={category} onClick={() => {
-        setNotice('')
+        getToasts().forEach(item => toast.dismiss(item.id))
         setTarget({ category, all: true, count: 2,
           ...(category === 'notifications' ? {
             group: 'membership', scopeLabel: 'membership reminders'
           } : {}) })
       }}>Open {category}</button>
     )}
-    <p role="status">{notice}</p>
+    <Toaster />
     {target && <RecordDeleteDialog target={target}
       onClose={() => setTarget(null)}
-      onNotice={setNotice}
       onChanged={async () => {
         window.clearTest.refreshed += 1
         if (window.clearTest.refreshFails) throw new Error('Fixture refresh outage')
@@ -186,7 +186,7 @@ try {
   holdRequest = true
   await submit().click()
   await pendingRequestStarted
-  const busyButton = dialog.getByRole('button', { name: 'Deleting…', exact: true })
+  const busyButton = submit()
   await busyButton.waitFor()
   assert.equal(await busyButton.isDisabled(), true)
   assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).isDisabled(), true)

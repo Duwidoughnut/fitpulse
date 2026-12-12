@@ -88,20 +88,22 @@ test('preserves existing values when fields are omitted', () => {
   assert.equal(result.input.plan, 'Monthly')
 })
 
-test('prepares an Auth update when the email changes', () => {
+test('rejects an admin email change that bypasses inbox confirmation', () => {
   const service = createService()
+  const member = createMember()
+  const original = structuredClone(member)
 
-  const result = service.prepare({
-    member: createMember(),
-    body: {
-      email: ' NEW@EXAMPLE.COM '
-    }
-  })
-
-  assert.deepEqual(result.authUpdates, {
-    email: 'new@example.com',
-    email_confirm: true
-  })
+  assert.throws(
+    () => service.prepare({
+      member,
+      body: { email: ' NEW@EXAMPLE.COM ' }
+    }),
+    (error) =>
+      error instanceof MemberUpdateError &&
+      error.status === 400 &&
+      /change their email in Settings/.test(error.message)
+  )
+  assert.deepEqual(member, original)
 })
 
 test('does not update Auth when the email is unchanged', () => {
@@ -190,7 +192,7 @@ test('does not modify the original member object', () => {
     member,
     body: {
       name: 'Updated Mia',
-      email: 'updated@example.com'
+      phone: '09991234567'
     }
   })
 
@@ -204,7 +206,7 @@ test('rejects an email already used by another member', () => {
     createMember(),
     {
       id: 'member-456',
-      email: 'taken@example.com'
+      email: ' MIA@EXAMPLE.COM '
     }
   ]
 
@@ -212,7 +214,7 @@ test('rejects an email already used by another member', () => {
     () => service.prepare({
       member: createMember(),
       body: {
-        email: 'TAKEN@EXAMPLE.COM'
+        email: 'mia@example.com'
       },
       accounts
     }),
@@ -240,25 +242,27 @@ test('allows a member to keep their existing email', () => {
   assert.equal(result.input.email, member.email)
 })
 
-test('allows an email that no other member uses', () => {
+test('rejects an unused new email even when a valid password change is supplied', () => {
   const service = createService()
 
-  const result = service.prepare({
-    member: createMember(),
-    body: {
-      email: 'available@example.com'
-    },
-    accounts: [
-      createMember(),
-      {
-        id: 'member-456',
-        email: 'another@example.com'
-      }
-    ]
-  })
-
-  assert.equal(
-    result.input.email,
-    'available@example.com'
+  assert.throws(
+    () => service.prepare({
+      member: createMember(),
+      body: {
+        email: 'available@example.com',
+        password: 'StrongPassword123!'
+      },
+      accounts: [
+        createMember(),
+        {
+          id: 'member-456',
+          email: 'another@example.com'
+        }
+      ]
+    }),
+    (error) =>
+      error instanceof MemberUpdateError &&
+      error.status === 400 &&
+      /change their email in Settings/.test(error.message)
   )
 })

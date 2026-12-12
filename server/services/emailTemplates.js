@@ -58,19 +58,27 @@ ${rows ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0
   }
 }
 
-export function welcomeEmail({ name, email, temporaryPassword, loginUrl }) {
+export function welcomeEmail({ name, email, temporaryPassword, loginUrl, plan, membershipStart, membershipEnd }) {
+  const formatDate = value => new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date(value))
+  const membership = plan && membershipStart && membershipEnd ? [
+    ['Membership plan', plan], ['Start date', formatDate(membershipStart)], ['End date', formatDate(membershipEnd)]
+  ] : []
   const message =
-    'Your gym account is ready. Sign in with the details below, then choose a new password to keep your account secure.'
+    'Your FitPulse account has been created. Please use the details below to sign in and change your temporary password on first login.'
   return {
-    subject: 'Welcome to FitPulse — your membership starts here',
-    text: `Hi ${name},\n\n${message}\n\nEmail: ${email}\nTemporary password: ${temporaryPassword}\n\nSign in: ${loginUrl}\n\nKeep these details private. Change your temporary password after signing in. Need help? Contact your gym’s front desk.`,
+    subject: 'FitPulse member account details',
+    text: `Dear ${name},\n\n${message}\n\nMember name: ${name}\nEmail: ${email}\n${membership.map(([label, value]) => `${label}: ${value}\n`).join('')}Temporary password: ${temporaryPassword}\n\nSign in: ${loginUrl}\n\nChange your password on first login. Keep these details private.`,
     ...emailLayout({
-      eyebrow: 'WELCOME TO YOUR NEXT CHAPTER',
-      title: 'Your next session starts here.',
+      eyebrow: 'MEMBER ACCOUNT',
+      title: 'Your FitPulse account',
       name,
       message,
       details: [
+        ['Member name', name],
         ['Email address', email],
+        ...membership,
         ['Temporary password', temporaryPassword]
       ],
       actionUrl: loginUrl,
@@ -96,7 +104,7 @@ export function recoveryEmail({ name, recoveryUrl }) {
     'We received a request to reset your FitPulse password. Use the button below to choose a new one and get back to your fitness journey.'
   return {
     subject: 'Reset your FitPulse password',
-    text: `Hi ${name || 'there'},\n\n${message}\n\nReset password: ${recoveryUrl}\n\nThis link is time-limited and can only be used once. If you didn’t request a reset, ignore this email; your password stays unchanged. Never share this link.`,
+    text: `Hi ${name || 'there'},\n\n${message}\n\nReset password: ${recoveryUrl}\n\nThis link expires 5 minutes after it is requested and can only be used once. If you didn’t request a reset, ignore this email. Never share this link.`,
     ...emailLayout({
       eyebrow: 'LET’S GET YOU BACK IN',
       title: 'A fresh start for your password.',
@@ -104,7 +112,7 @@ export function recoveryEmail({ name, recoveryUrl }) {
       message,
       actionUrl: recoveryUrl,
       actionLabel: 'Choose a new password',
-      note: 'This link is time-limited and can only be used once. If you didn’t request this reset, you can safely ignore this email. Never share this link.'
+      note: 'This link expires 5 minutes after it is requested and can only be used once. If you didn’t request this reset, ignore this email. Never share this link.'
     })
   }
 }

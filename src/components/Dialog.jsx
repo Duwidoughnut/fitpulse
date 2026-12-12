@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useId, useRef } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { animateDialog, dialogTrigger } from '../utils/motion'
 
 export const DashboardSheetContext = createContext(false)
 
@@ -31,13 +32,16 @@ export default function Dialog({
   const dialogRef = useRef(null)
   const swipe = useRef(null)
   const canSwipe = bottomSheet && !busy && dismissOnBackdrop && dismissOnEscape
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current
     const previousFocus = document.activeElement
+    const trigger = dialogTrigger(previousFocus)
     dialog.showModal()
+    const finishMotion = animateDialog(dialog, trigger, bottomSheet)
     window.dispatchEvent(new Event('fitpulse:dialog-change'))
     dialog.querySelector('[data-autofocus]:not(:disabled)')?.focus()
     return () => {
+      finishMotion()
       dialog.close()
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
       window.dispatchEvent(new Event('fitpulse:dialog-change'))

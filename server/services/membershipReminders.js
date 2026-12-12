@@ -205,6 +205,8 @@ export function createMembershipReminderService({
         'A membership reminder was accepted by SMTP, but its delivery record could not be saved. Check membership_reminders before retrying.'
       )
     }
+    // The database expiry worker owns expired alerts, including when SMTP is disabled.
+    if (type === 'expired') return true
     // Announce only after acceptance is saved and the duplicate guard is in place.
     const days = Math.max(1, Math.ceil((Date.parse(membershipEnd) - now()) / DAY_MS))
     for (const to of ['admins', { userId: member.id }]) {
@@ -221,7 +223,7 @@ export function createMembershipReminderService({
           : memberExpiryDue(member, now())
             ? `membership-user-early:${eventHash(`${member.subscriptionId}:${end}`)}`
             : `membership-email-user:${key}`
-      emitEvent?.(
+      await emitEvent?.(
         { to },
         {
           ...event,

@@ -1,0 +1,14 @@
+services:
+  reacher:
+    image: reacherhq/backend@sha256:6f05f02980c9bebe894d3fc7d312bf569a39063ad3b789bd510631884c7a8153
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      RCH__HTTP_HOST: "0.0.0.0"
+      RCH__HTTP_PORT: "8080"
+      RCH__BACKEND_NAME: "fitpulse-reacher"
+      RCH__HEADER_SECRET: "${REACHER_API_SECRET:?Set REACHER_API_SECRET in .env}"
+      RCH__SMTP_TIMEOUT: "10"
+      RCH__HELLO_NAME: "${REACHER_HELLO_NAME:?Set REACHER_HELLO_NAME to your mail hostname}"
+      RCH__FROM_EMAIL: "${REACHER_FROM_EMAIL:?Set REACHER_FROM_EMAIL to your verification sender}"

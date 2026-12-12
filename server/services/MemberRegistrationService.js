@@ -1,5 +1,6 @@
 
 import { composeMemberName } from '../../shared/memberName.js'
+import { duplicateMemberFields } from '../../shared/memberIdentity.js'
 
 export class MemberRegistrationError extends Error {
   constructor(message, status = 400, field) {
@@ -68,19 +69,11 @@ export class MemberRegistrationService {
       )
     }
 
-    // 5. Check for duplicate emails in the loaded accounts.
-    const duplicate = database.accounts.some(
-      (account) =>
-        String(account.email).toLowerCase() === input.email
-    )
-
-    if (duplicate) {
-      throw new MemberRegistrationError(
-        'An account with this email already exists.',
-        409,
-        'email'
-      )
-    }
+    // Repeat step-one checks at the API boundary; browser validation can be bypassed.
+    const duplicates = duplicateMemberFields(database.accounts, input)
+    const duplicateField = duplicates.email ? 'email' : duplicates.lastName ? 'lastName' : null
+    if (duplicateField)
+      throw new MemberRegistrationError(duplicates[duplicateField], 409, duplicateField)
 
     // 6. Return validated information.
     return {

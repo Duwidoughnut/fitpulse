@@ -1,0 +1,256 @@
+{
+  "generated_at": "2026-12-12T06:23:10.770543+00:00",
+  "nodes": {
+    "scripts_check_email": {
+      "code_fingerprint": "fc813e94a21439ab1b7044f0357da1a095da73f69d0dd340812b924c68d0ff00",
+      "label": "check-email.mjs",
+      "last": "2026-12-09T21:28:30.123154+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-09T21:28:30.123154+00:00",
+          "outcome": "useful",
+          "q": "what is the way to fix the email integration"
+        }
+      ],
+      "score": 0.946685113,
+      "source_file": "scripts/check-email.mjs",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_biometrics_verify_best_face": {
+      "code_fingerprint": "b3aaaf54e2d4be81b1ecd58ada264e8f795739d378434890c87070661974db37",
+      "label": "best_face()",
+      "last": "2026-12-11T08:39:16.777835+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T08:39:16.777835+00:00",
+          "outcome": "useful",
+          "q": "find and tell me what is the condition on face recognition validation. I forgot it"
+        }
+      ],
+      "score": 0.97929616,
+      "source_file": "server/biometrics/verify.py",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_biometrics_verify_check_motion_evidence": {
+      "code_fingerprint": "b3aaaf54e2d4be81b1ecd58ada264e8f795739d378434890c87070661974db37",
+      "label": "check_motion_evidence()",
+      "last": "2026-12-11T08:39:16.777835+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T08:39:16.777835+00:00",
+          "outcome": "useful",
+          "q": "find and tell me what is the condition on face recognition validation. I forgot it"
+        }
+      ],
+      "score": 0.97929616,
+      "source_file": "server/biometrics/verify.py",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_biometrics_verify_verify_face": {
+      "code_fingerprint": "b3aaaf54e2d4be81b1ecd58ada264e8f795739d378434890c87070661974db37",
+      "label": "verify_face()",
+      "last": "2026-12-11T08:39:16.777835+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T08:39:16.777835+00:00",
+          "outcome": "useful",
+          "q": "find and tell me what is the condition on face recognition validation. I forgot it"
+        }
+      ],
+      "score": 0.97929616,
+      "source_file": "server/biometrics/verify.py",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_routes_identityverification_identityverificationroutes": {
+      "code_fingerprint": "9d1b6900697ac3b11f2d6c2741185232cc1985bcface13d99b0100e6c885891a",
+      "label": "identityVerificationRoutes()",
+      "last": "2026-12-11T09:04:09.900739+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T09:04:09.900739+00:00",
+          "outcome": "useful",
+          "q": "Change FitPulse to optional face login without periodic face verification"
+        }
+      ],
+      "score": 0.979687259,
+      "source_file": "server/routes/identityVerification.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_routes_passwordlogin_passwordloginhandler": {
+      "code_fingerprint": "0c11b5341f20f18d39d1e11291e50251086b4612dd1245746947ba9066f3aedb",
+      "label": "passwordLoginHandler()",
+      "last": "2026-12-11T09:04:09.900739+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T09:04:09.900739+00:00",
+          "outcome": "useful",
+          "q": "Change FitPulse to optional face login without periodic face verification"
+        },
+        {
+          "date": "2026-12-11T08:39:16.777835+00:00",
+          "outcome": "useful",
+          "q": "find and tell me what is the condition on face recognition validation. I forgot it"
+        },
+        {
+          "date": "2026-12-10T23:31:32.340709+00:00",
+          "outcome": "useful",
+          "q": "Locate password reset timing and failed-login lockout logic"
+        }
+      ],
+      "score": 2.929710706,
+      "source_file": "server/routes/passwordLogin.js",
+      "status": "preferred",
+      "uses": 3
+    },
+    "server_services_biometricengine_verifybiometric": {
+      "code_fingerprint": "845b14309a3fe09b4d6ac9de59d0424128bb67da851320742b0071bff5e48104",
+      "label": "verifyBiometric()",
+      "last": "2026-12-03T00:47:08.085488+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-03T00:47:08.085488+00:00",
+          "outcome": "useful",
+          "q": "Biometric Python service is unavailable in membership login"
+        }
+      ],
+      "score": 0.807884629,
+      "source_file": "server/services/biometricEngine.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_services_emaildelivery_emailconfiguration": {
+      "code_fingerprint": "f47a2c1eb7c690a1d1b7088110f6b9241f1eb3b6fb5ef45dbf05f4b6173b47c6",
+      "label": "emailConfiguration()",
+      "last": "2026-12-09T21:28:30.123154+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-09T21:28:30.123154+00:00",
+          "outcome": "useful",
+          "q": "what is the way to fix the email integration"
+        }
+      ],
+      "score": 0.946685113,
+      "source_file": "server/services/emailDelivery.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_services_emailtemplates_recoveryemail": {
+      "code_fingerprint": "b9c0458be6a1ca553d982ddcda89aadec4482ff7d5ac5e538c99332e25ba272b",
+      "label": "recoveryEmail()",
+      "last": "2026-12-10T23:31:32.340709+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-10T23:31:32.340709+00:00",
+          "outcome": "useful",
+          "q": "Locate password reset timing and failed-login lockout logic"
+        }
+      ],
+      "score": 0.970727287,
+      "source_file": "server/services/emailTemplates.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_dashboardshell_dashboardshell": {
+      "code_fingerprint": "d2479d75427cd56b32e1bcacb810b24578fb2d46d206e493c63ecf5a122680a7",
+      "label": "DashboardShell()",
+      "last": "2026-12-12T06:02:52.053258+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-12T06:02:52.053258+00:00",
+          "outcome": "useful",
+          "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
+        }
+      ],
+      "score": 0.999674146,
+      "source_file": "src/components/DashboardShell.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_facialloginchallenge_facialloginchallenge": {
+      "code_fingerprint": "194bf3e813aa351e88f7002ab66461ffafcd3749c8a2f82607cd9bf37ac87a8e",
+      "label": "FacialLoginChallenge()",
+      "last": "2026-12-11T09:04:09.900739+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T09:04:09.900739+00:00",
+          "outcome": "useful",
+          "q": "Change FitPulse to optional face login without periodic face verification"
+        }
+      ],
+      "score": 0.979687259,
+      "source_file": "src/components/FacialLoginChallenge.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_identitycamera_identitycamera": {
+      "code_fingerprint": "4df1c3e50f305b53e426ba127158d970e86156cf699b36adf6d2caacb9c7b8c0",
+      "label": "IdentityCamera()",
+      "last": "2026-12-11T09:04:09.900739+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-11T09:04:09.900739+00:00",
+          "outcome": "useful",
+          "q": "Change FitPulse to optional face login without periodic face verification"
+        }
+      ],
+      "score": 0.979687259,
+      "source_file": "src/components/IdentityCamera.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_mobile_bottomnav_bottomnav": {
+      "code_fingerprint": "69b2fbcbf221b9eddadcb2be59c1c0e8438bf74810984eb6cd6535806b28bcd7",
+      "label": "BottomNav()",
+      "last": "2026-12-12T06:02:52.053258+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-12T06:02:52.053258+00:00",
+          "outcome": "useful",
+          "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
+        }
+      ],
+      "score": 0.999674146,
+      "source_file": "src/components/mobile/BottomNav.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_mobile_mobilelayout_mobilelayout": {
+      "code_fingerprint": "bbc3a492f6ad1f1622c10b04bdc52de2d1cecdc590560204b2acee974147eaec",
+      "label": "MobileLayout()",
+      "last": "2026-12-12T06:02:52.053258+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-12T06:02:52.053258+00:00",
+          "outcome": "useful",
+          "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
+        }
+      ],
+      "score": 0.999674146,
+      "source_file": "src/components/mobile/MobileLayout.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_pages_resetpassword": {
+      "code_fingerprint": "3443adc8df250f36ec9ab0e32225b75428057b286529675e65139e1f79d7df48",
+      "label": "ResetPassword.jsx",
+      "last": "2026-12-10T23:31:32.340709+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-10T23:31:32.340709+00:00",
+          "outcome": "useful",
+          "q": "Locate password reset timing and failed-login lockout logic"
+        }
+      ],
+      "score": 0.970727287,
+      "source_file": "src/pages/ResetPassword.jsx",
+      "status": "tentative",
+      "uses": 1
+    }
+  },
+  "version": 1
+}

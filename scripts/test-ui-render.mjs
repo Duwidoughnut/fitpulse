@@ -47,6 +47,14 @@ try {
   assert.ok(!login.includes('member123'))
   console.log('PASS: Login renders without development credentials.')
 
+  window.location = { hash: '#reset_token=' + 'a'.repeat(64) }
+  const ResetPassword = await load('pages/ResetPassword')
+  const resetPassword = render(ResetPassword)
+  assert.ok(resetPassword.includes('Checking reset link'))
+  assert.ok(!resetPassword.includes('role="timer"'))
+  assert.ok(resetPassword.includes('disabled=""'))
+  console.log('PASS: Password reset checks the link without showing a countdown.')
+
   const DataTable = await load('components/DataTable')
   const rows = Array.from({ length: 12 }, (_, index) =>
     React.createElement('tr', { key: index }, React.createElement('td', null, 'Member ' + (index + 1)))
@@ -176,7 +184,6 @@ try {
       target: { all: true, category, count: 12 },
       onClose: () => {},
       onChanged: async () => true,
-      onNotice: () => {}
     })
     assert.ok(dialog.includes('role="dialog"') && dialog.includes('aria-modal="true"'))
     assert.ok(dialog.includes('pattern="CLEAR"') && dialog.includes('name="confirmation"'))
@@ -274,7 +281,7 @@ try {
   assert.match(accountDeletion, /type="password"/)
   assert.match(accountDeletion, /name="confirmation"/)
   assert.match(accountDeletion, /Type DELETE to confirm/)
-  assert.match(accountDeletion, /Delete account<\/button>/)
+  assert.match(accountDeletion, /loading-button-label">Delete account<\/span>/)
   assert.ok(accountDeletion.includes('payments, and attendance history'))
   console.log('PASS: Account deletion explains permanent data loss and requires typed confirmation.')
 

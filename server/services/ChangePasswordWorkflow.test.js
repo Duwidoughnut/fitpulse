@@ -18,7 +18,7 @@ function setup({ profile = { auth_user_id: 'auth-1', email: 'member@example.com'
     },
     async updateAuthPassword(id, password) {
       calls.push(['updateAuthPassword', id, password])
-      return { error: updateError }
+      return { error: updateError, authVersion: 5 }
     },
     async save(database) {
       calls.push(['save', database.accounts[0].authVersion])
@@ -98,26 +98,23 @@ test('propagates Auth update failure without changing the profile snapshot', asy
   assert.ok(!calls.some(x => Array.isArray(x) && x[0] === 'save'))
 })
 
-test('updates Auth, advances account version, clears flag and saves', async () => {
+test('returns the version committed by the guarded password update without saving a stale snapshot', async () => {
   const { workflow, calls, account } = setup()
   const result = await workflow.execute({ actorId: 'member-1', body: valid })
   assert.equal(result, account)
-  assert.equal(result.authVersion, 4)
+  assert.equal(result.authVersion, 5)
   assert.equal(result.mustChangePassword, false)
   assert.deepEqual(calls, [
     'loadAccounts',
     ['findLinkedProfile', 'member-1'],
     ['authenticatePassword', 'member@example.com', 'oldpass99', 'auth-client'],
-    ['updateAuthPassword', 'auth-1', 'newpass99'],
-    ['save', 4]
+    ['updateAuthPassword', 'auth-1', 'newpass99']
   ])
 })
 
-test('preserves existing database-save failure behavior after Auth changed', async () => {
+test('a full snapshot is never saved after the password transaction finishes', async () => {
   const { workflow, calls } = setup({ saveError: new Error('Database unavailable') })
-  await assert.rejects(
-    workflow.execute({ actorId: 'member-1', body: valid }),
-    /Database unavailable/
-  )
+  await workflow.execute({ actorId: 'member-1', body: valid })
+  assert.ok(!calls.some(x => Array.isArray(x) && x[0] === 'save'))
   assert.ok(calls.some(x => Array.isArray(x) && x[0] === 'updateAuthPassword'))
 })

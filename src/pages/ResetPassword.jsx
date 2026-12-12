@@ -1,9 +1,19 @@
-import { useState } from 'react'
+import { toast } from '../utils/toast'
+import LoadingButton from '../components/LoadingButton'
+import { useRef, useEffect, useState } from 'react'
 import { apiRequest } from '../utils/api'
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, passwordPolicy, passwordPolicyMessage } from '../../shared/passwordPolicy'
 import PasswordToggle from '../components/PasswordToggle'
-import Spinner from '../components/Spinner'
 import './Login.css'
+import './ResetPassword.css'
+
+function StatusIcon({ kind = 'lock' }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {kind === 'lock' ? <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>
+      : kind === 'check' ? <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>
+        : <><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3h.01" /></>}
+  </svg>
+}
 
 function getRecoveryError() {
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
@@ -17,17 +27,39 @@ function getRecoveryError() {
 }
 
 export default function ResetPassword({ navigate }) {
-  const [recoveryError] = useState(getRecoveryError)
+  const [recoveryError, setRecoveryError] = useState(getRecoveryError)
+  const [code] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('reset_token') || '')
+  const [linkVerified, setLinkVerified] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const submissionLock = useRef(false)
   const [visible, setVisible] = useState({ password: false, confirmPassword: false })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    if (!code) {
+      setRecoveryError('This reset link is invalid or expired. Request a new link.')
+      return () => controller.abort()
+    }
+    apiRequest('/auth/reset-password/session', {
+      method: 'POST', body: JSON.stringify({ code }), signal: controller.signal
+    }).then(() => {
+      if (controller.signal.aborted) return
+      setLinkVerified(true)
+    }).catch(cause => {
+      if (!controller.signal.aborted) setRecoveryError(cause.message)
+    })
+    return () => controller.abort()
+  }, [code])
+
+  const strength = passwordPolicy(password) ? 'Strong: all password requirements met.' : password ? 'Keep going: ' + passwordPolicyMessage : passwordPolicyMessage
 
   const submit = async (event) => {
     event.preventDefault()
-    if (pending) return
+    if (submissionLock.current || !linkVerified) return
 
     setError('')
     setMessage('')
@@ -42,52 +74,24 @@ export default function ResetPassword({ navigate }) {
       return
     }
 
+    submissionLock.current = true
     setPending(true)
 
     try {
-      const url = new URL(window.location.href)
-      const hashParams = new URLSearchParams(
-        url.hash.startsWith('#') ? url.hash.slice(1) : url.hash
-      )
-
-      let accessToken = hashParams.get('access_token')
-      const refreshToken = hashParams.get('refresh_token')
-      const code = url.searchParams.get('code')
-
-      // Supabase may return a PKCE authorization code instead of tokens.
-      if (!accessToken && code) {
-        const result = await apiRequest('/auth/reset-password/session', {
-          method: 'POST',
-          body: JSON.stringify({ code })
-        })
-
-        accessToken = result.accessToken
-      }
-
-      // Token-based recovery links must contain a recovery access token.
-      if (!accessToken && refreshToken) {
-        throw new Error('Unable to read the recovery session. Please request a new reset link.')
-      }
-
-      if (!accessToken) {
-        throw new Error('This reset link is invalid or expired. Please request a new one.')
-      }
-
-      const result = await apiRequest('/auth/reset-password', {
+      const result = await toast.promise(apiRequest('/auth/reset-password', {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({ password })
-      })
+        body: JSON.stringify({ code, password, confirmPassword })
+      }), { loading: 'Resetting password…', success: result => result.message })
 
       setMessage(result.message)
-      window.history.replaceState({}, document.title, window.location.pathname)
-
-      setTimeout(() => navigate('login'), 1500)
+      setPassword('')
+      setConfirmPassword('')
+      window.history.replaceState({}, document.title, `${window.location.pathname}?route=reset-password`)
     } catch (cause) {
       setError(cause.message || 'Unable to reset your password.')
+      if (cause.status === 401) setRecoveryError(cause.message)
     } finally {
+      submissionLock.current = false
       setPending(false)
     }
   }
@@ -97,8 +101,8 @@ export default function ResetPassword({ navigate }) {
       <main id="login">
         <section className="lform clay reset-page">
           <div className="fhead">
-            <h2>Choose a new password</h2>
-            <p>{passwordPolicyMessage}</p>
+            <StatusIcon kind="alert" />
+            <h1>Reset link unavailable</h1>
           </div>
           <p className="err show" role="alert">{recoveryError}</p>
           <button
@@ -106,7 +110,7 @@ export default function ResetPassword({ navigate }) {
             type="button"
             onClick={() => navigate('forgot-password')}
           >
-            Request a new reset link
+            Request a new link
           </button>
         </section>
       </main>
@@ -117,14 +121,20 @@ export default function ResetPassword({ navigate }) {
     <main id="login">
       <section className="lform clay reset-page">
         <div className="fhead">
-          <h2>Choose a new password</h2>
-          <p>{passwordPolicyMessage}</p>
+          <StatusIcon kind={message ? 'check' : 'lock'} />
+          <h1>{message ? 'Password updated' : 'Choose a new password'}</h1>
+          <p>Keep your FitPulse account secure.</p>
         </div>
-
-        <form onSubmit={submit} aria-busy={pending}>
+        {message ? <><p className="reset-status" role="status"><StatusIcon kind="check" />{message}</p>
+          <button className="btn lbtn" type="button" onClick={() => navigate('login')}>Back to login</button></>
+          : <><p className="form-help" role="status">
+            {linkVerified ? 'This link expires 5 minutes after it is requested and can only be used once.' : 'Checking reset link…'}
+          </p>
+        <form onSubmit={submit} aria-busy={pending || !linkVerified}>
           <label className="auth-field">
             <span className="input-label">New password</span>
             <span className="inp">
+              <StatusIcon />
               <input
                 aria-label="New password"
                 autoComplete="new-password"
@@ -135,6 +145,8 @@ export default function ResetPassword({ navigate }) {
                 maxLength={MAX_PASSWORD_LENGTH}
                 placeholder="New password"
                 required
+                disabled={pending || !linkVerified}
+                aria-describedby="reset-strength"
               />
               <PasswordToggle
                 visible={visible.password}
@@ -146,10 +158,12 @@ export default function ResetPassword({ navigate }) {
               />
             </span>
           </label>
+          <p className="form-help reset-strength" id="reset-strength">{strength}</p>
 
           <label className="auth-field">
             <span className="input-label">Confirm new password</span>
             <span className="inp">
+              <StatusIcon />
               <input
                 aria-label="Confirm new password"
                 autoComplete="new-password"
@@ -160,6 +174,9 @@ export default function ResetPassword({ navigate }) {
                 maxLength={MAX_PASSWORD_LENGTH}
                 placeholder="Confirm new password"
                 required
+                disabled={pending || !linkVerified}
+                aria-invalid={confirmPassword && password !== confirmPassword ? 'true' : undefined}
+                aria-describedby="reset-match"
               />
               <PasswordToggle
                 visible={visible.confirmPassword}
@@ -174,6 +191,10 @@ export default function ResetPassword({ navigate }) {
               />
             </span>
           </label>
+          {confirmPassword && <p className={`reset-status ${password === confirmPassword ? '' : 'err show'}`} id="reset-match" role="status">
+            <StatusIcon kind={password === confirmPassword ? 'check' : 'alert'} />
+            {password === confirmPassword ? 'Passwords match.' : 'The passwords do not match.'}
+          </p>}
 
           {error && (
             <p className="err show" role="alert">
@@ -181,13 +202,10 @@ export default function ResetPassword({ navigate }) {
             </p>
           )}
 
-          {message && <p role="status">{message}</p>}
-
-          <button className="btn lbtn" disabled={pending || Boolean(message)}>
-            {pending && <Spinner />}
-            {pending ? 'Updating...' : 'Update password'}
-          </button>
-        </form>
+          <LoadingButton className="btn lbtn" disabled={pending || !linkVerified} loading={pending}>
+            Update password
+          </LoadingButton>
+        </form></>}
       </section>
     </main>
   )
