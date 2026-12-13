@@ -61,6 +61,14 @@ export default function MemberQr({ member }) {
               src={qr.image}
               alt="Your FitPulse membership QR code"
             />
+            <a
+              className="btn"
+              href={qr.image}
+              download="fitpulse-membership-qr.png"
+              aria-label="Download your FitPulse membership QR code as a PNG"
+            >
+              Download QR image
+            </a>
             <p className="member-qr-card-expiry">
               Keep this QR for your membership. Check-in eligibility is verified each time you scan it.
             </p>

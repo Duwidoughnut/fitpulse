@@ -43,7 +43,10 @@ bool hasLastTerminalToken = false;
 uint32_t lastWifiAttempt = 0;
 uint32_t lastNtpAttempt = 0;
 uint32_t lastQrObservedAt = 0;
+uint32_t lastScannerStatusAt = 0;
+uint32_t lastInvalidQrMessageAt = 0;
 bool wifiWasConnected = false;
+bool clockWasReady = false;
 
 bool timeReached(uint32_t now, uint32_t deadline) {
   return static_cast<int32_t>(now - deadline) >= 0;
@@ -145,7 +148,12 @@ void maintainNetworkAndClock() {
       Serial.println(WiFi.localIP());
     }
 
-    if (!clockIsReady() && (lastNtpAttempt == 0 || now - lastNtpAttempt >= NTP_RETRY_MS)) {
+    if (clockIsReady()) {
+      if (!clockWasReady) {
+        clockWasReady = true;
+        Serial.println("Network time is ready. HTTPS verification can run.");
+      }
+    } else if (lastNtpAttempt == 0 || now - lastNtpAttempt >= NTP_RETRY_MS) {
       configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
       lastNtpAttempt = now;
       Serial.println("Requesting network time for HTTPS certificate validation.");
@@ -296,8 +304,20 @@ void loop() {
   if (receivedQr && qrData.valid) {
     lastQrObservedAt = millis();
     queueDecodedQr();
+  } else if (receivedQr) {
+    const uint32_t now = millis();
+    if (lastInvalidQrMessageAt == 0 || now - lastInvalidQrMessageAt >= 3000) {
+      lastInvalidQrMessageAt = now;
+      Serial.println("Camera saw a QR-like image, but it could not decode a valid code. Adjust size, focus, or lighting.");
+    }
   } else {
     rearmAfterQrLeavesView();
+  }
+
+  if (!pendingScan.active && !hasLastTerminalToken &&
+      (lastScannerStatusAt == 0 || millis() - lastScannerStatusAt >= 10000)) {
+    lastScannerStatusAt = millis();
+    Serial.println("Scanner active; waiting for a valid QR code.");
   }
 
   sendPendingScan();

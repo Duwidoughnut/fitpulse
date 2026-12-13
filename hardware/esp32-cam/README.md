@@ -32,7 +32,7 @@ A key embedded in a physical device can be extracted by someone with possession 
    The library copies into a fixed-size buffer before the sketch receives data, so a sketch-side length check alone cannot protect that copy. Keep a pinned, patched copy of the library.
 5. Copy secrets.example.h to secrets.h. Fill in Wi-Fi name/password and the same scanner key and device ID configured on the API. The public ISRG Root X1 certificate used for TLS verification is in isrgrootx1.h; the firmware does not disable certificate validation.
 6. Open esp32-cam.ino, select the board and port, then upload. Many ESP32-CAM boards need a USB-to-UART adapter: connect TX to U0R, RX to U0T, and GND to GND; use a stable 5 V supply. For upload mode, GPIO0 is usually connected to GND while resetting; remove that connection and reset again to run the firmware. Follow the adapter and board maker's pinout.
-7. Open Serial Monitor at 115200 baud. Confirm PSRAM, Wi-Fi, and network-time messages. The device waits for trusted network time before making HTTPS requests.
+7. Open Serial Monitor at 115200 baud. Confirm PSRAM, Wi-Fi, and the message `Network time is ready. HTTPS verification can run.` The device waits for trusted network time before making HTTPS requests. If no QR is decoded, it reports `Scanner active; waiting for a valid QR code.` A QR-like image that the decoder cannot read produces a separate hint about QR size, focus, or lighting. The firmware never prints the QR token.
 8. Test with a current member QR at the actual camera distance and lighting. Check the server's attendance record and device serial output. Do not connect an access relay based on firmware messages alone until the whole installation is verified.
 
 ### Required runtime behavior
