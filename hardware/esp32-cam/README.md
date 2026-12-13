@@ -1,65 +1,74 @@
-# FitPulse ESP32-CAM integration
+# FitPulse ESP32-CAM QR scanner
 
-The server verifies membership; the camera only decodes the QR and sends it over HTTPS. Firmware is a starting sketch for an AI Thinker ESP32-CAM with PSRAM, not a hardware-tested build. Confirm your exact board before flashing.
+The ESP32 firmware decodes member QR codes on the camera and sends them directly to the existing HTTPS scanner API. The API remains responsible for token verification, membership eligibility, replay protection, and recording attendance.
 
-## Server setup
+After the sketch is compiled and uploaded once, the ESP32-CAM runs by itself. Arduino IDE is only needed to build/upload firmware or change it. The Python/OpenCV scanner remains available as a PC-based fallback; it is not required by the standalone firmware.
 
-1. Set a random `SCANNER_API_KEY` of at least 32 characters in `.env` and keep it private. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` locally.
-2. Set `SCANNER_DEVICE_ID=entrance-esp32-cam`. This configuration supports one device; provision separate keys before adding more devices.
-3. Run the API behind HTTPS with a valid certificate and apply the Supabase schema in `supabase/migrations/001_fitpulse_database.sql`. Use a stable `JWT_SECRET` in production. Member records, attendance, payments, equipment, settings, and profile photos are stored in Supabase.
-4. Members need active status and valid start/expiry dates. Legacy/demo accounts without expiry dates must be reviewed or renewed by staff. Dates are not invented automatically.
+## Server configuration
+
+1. Set a private, random SCANNER_API_KEY of at least 32 characters in the API host's environment. Generate one locally with the command below.
+
+       node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+
+2. Set SCANNER_DEVICE_ID=entrance-esp32-cam for the API. The value must match DEVICE_ID in the firmware.
+3. Keep the API reachable at the HTTPS URL in secrets.h. The scanner sends only the QR token, a random request ID, and the device ID.
+4. Apply the existing Supabase schema and keep the deployed API's JWT and database secrets configured as they are for the web application. No server attendance logic was changed for this firmware.
+
+A key embedded in a physical device can be extracted by someone with possession of the board. Use a scanner-only key, restrict who can change the server setting, and rotate the key if the device is lost.
 
 ## Device setup
 
-1. Use the [ESP32QRCodeReader library](https://github.com/alvarowolfx/ESP32QRCodeReader) with PSRAM enabled. Its camera code targets older Arduino ESP32 APIs; start with Arduino ESP32 core 2.0.17 and verify compatibility on your board. No firmware dependencies or toolchains were installed by this change.
-2. **Apply this decoder safety fix before deployment.** The upstream decoder copies `data.payload_len` into a fixed 1024-byte array without a bound check. In `src/ESP32QRCodeReader.cpp`, immediately before `qrCodeData.dataType = data.data_type`, add:
+### Hardware and Arduino setup
 
-   ```cpp
-   if (data.payload_len >= sizeof(qrCodeData.payload)) {
-     continue;
-   }
-   ```
+1. Use an AI Thinker ESP32-CAM with PSRAM. The QR library is documented for that camera model and has been tested with OV2640. This project has an OV3660 camera note in its previous sketch; verify camera initialization and focus on the actual module before relying on it.
+2. Install Arduino IDE and the Espressif Arduino ESP32 board package. Start with ESP32 core 2.0.17 because the QR library uses older ESP32 camera APIs.
+3. Install the ESP32QRCodeReader library from [its upstream repository](https://github.com/alvarowolfx/ESP32QRCodeReader). Select the AI Thinker ESP32-CAM board and enable PSRAM.
+4. **Apply the upstream payload bounds fix before compiling.** In the library's src/ESP32QRCodeReader.cpp, immediately before qrCodeData.dataType = data.data_type, add the following lines.
 
-   Pin your patched copy. The sketch's own length check happens after decoding and cannot protect the library's earlier copy.
-3. Copy `secrets.example.h` to `secrets.h`; fill in Wi-Fi, the full HTTPS check-in endpoint, device key, and device ID. The sketch includes ISRG Root X1 as its HTTPS trust anchor. Confirm that the API provider's certificate chain is trusted by this root; if it is not, replace the embedded CA with a trusted root for that provider. Do not disable TLS validation or commit `secrets.h`.
-4. Open `esp32-cam.ino`, select your board, and flash it. The camera starts even when Wi-Fi is unavailable, then reconnects and waits for network time before making HTTPS requests. Certificate verification follows [Espressif's HTTPS pattern](https://github.com/espressif/arduino-esp32/blob/master/libraries/HTTPClient/examples/BasicHttpsClient/BasicHttpsClient.ino).
-5. Test screen brightness, focus, scan distance, power stability, and network outages. Start with Serial output; relay/buzzer/display pins depend on the board and are deliberately not guessed.
+       if (data.payload_len >= sizeof(qrCodeData.payload)) {
+         continue;
+       }
+
+   The library copies into a fixed-size buffer before the sketch receives data, so a sketch-side length check alone cannot protect that copy. Keep a pinned, patched copy of the library.
+5. Copy secrets.example.h to secrets.h. Fill in Wi-Fi name/password and the same scanner key and device ID configured on the API. The public ISRG Root X1 certificate used for TLS verification is in isrgrootx1.h; the firmware does not disable certificate validation.
+6. Open esp32-cam.ino, select the board and port, then upload. Many ESP32-CAM boards need a USB-to-UART adapter: connect TX to U0R, RX to U0T, and GND to GND; use a stable 5 V supply. For upload mode, GPIO0 is usually connected to GND while resetting; remove that connection and reset again to run the firmware. Follow the adapter and board maker's pinout.
+7. Open Serial Monitor at 115200 baud. Confirm PSRAM, Wi-Fi, and network-time messages. The device waits for trusted network time before making HTTPS requests.
+8. Test with a current member QR at the actual camera distance and lighting. Check the server's attendance record and device serial output. Do not connect an access relay based on firmware messages alone until the whole installation is verified.
+
+### Required runtime behavior
+
+- The ESP32 camera decodes the QR locally and posts to /api/scanner/check-in over HTTPS with X-Scanner-Key.
+- The same requestId is reused when retrying after Wi-Fi, TLS, timeout, rate-limit, or server failures. A new decoded scan gets a new random ID.
+- A scan is successful only when the server returns HTTP 200 or 201 and JSON allowed: true.
+- Other responses are denied. Network failure never grants access offline.
+- Repeated copies of a terminally processed QR are suppressed in device memory. The API still validates every new QR and remains the final authority.
+- If Wi-Fi is unavailable, the camera can continue decoding, but the pending scan is not accepted locally.
 
 ## API contract
 
-`POST /api/scanner/check-in`, with `Content-Type: application/json` and `X-Scanner-Key: <private device key>`:
+The firmware posts JSON to the existing scanner endpoint:
 
-```json
-{
-  "deviceId": "entrance-esp32-cam",
-  "requestId": "a-new-random-32-character-id",
-  "qrToken": "the-decoded-QR-text"
-}
-```
+    {
+      "deviceId": "entrance-esp32-cam",
+      "requestId": "a-new-random-32-character-id",
+      "qrToken": "the-decoded-QR-text"
+    }
 
-Reuse the same request ID when retrying the same scan. Generate a new ID for a different scan. Never send an account password or web login token.
+The scanner API authenticates X-Scanner-Key and delegates the request to the existing AttendanceWorkflow. The workflow checks QR authenticity and expiry, reloads membership status, enforces replay/cooldown rules, and writes attendance through the existing repository. The firmware does not make membership decisions.
 
-| Result | HTTP | `allowed` | Device behavior |
-| --- | --- | --- | --- |
-| `CHECK_IN_RECORDED` | 201 | true | Indicate successful verification once |
-| `ALREADY_RECORDED` | 200 | true | Retry acknowledged; do not duplicate attendance |
-| Invalid device | 401 | false | Deny |
-| Invalid, expired, or ineligible member QR | 403 | false | Deny; request a fresh QR or staff assistance |
-| Used QR, conflicting request, or recent check-in | 409 | false | Deny repeat entry |
-| Rate limit | 429 | absent | Deny; back off |
-| Missing configuration / server outage | 503 / connection failure | false or absent | Deny; never grant access offline |
+| API result | Device behavior |
+| --- | --- |
+| HTTP 201 or 200 with allowed: true | Report server-confirmed check-in once |
+| HTTP 401, 403, 409, or another non-retryable response | Deny; operator can scan a fresh QR |
+| Network/TLS error, HTTP 408 or 429, or HTTP 5xx | Retry with backoff and the same request ID |
+| No Wi-Fi or trusted time | Keep the scan pending; never grant access |
 
-Codes expire after two minutes and are consumed by a successful scan. Refreshing creates a new code. A copied code can still be used first by someone else within that window: QR verifies membership credentials, not a person's identity. Staff photo checks or another identity factor are needed to prevent sharing. A QR scanner must not replace physical emergency-exit controls.
+Member QR codes are short-lived and single-use. A copied code can still be used first by someone else before it expires; a QR code proves possession of the member token, not the person's identity. Staff should compare the person with their account photo or use another identity check when required.
 
-The API stores member profiles and activity in Supabase and profile photos in a private Supabase Storage bucket. Scanner request IDs have a database uniqueness constraint; the API also checks the member's active membership and recent attendance before recording an entry. The profile uploader resizes photos and serves them to their authenticated owner and authorized gym staff. Staff can compare the attendance photo with the person at the entrance.
+## PC fallback
 
-## Acceptance checks
+The Python/OpenCV script is unchanged. To use it, open pc-capture/pc-capture.ino as a separate Arduino sketch, copy pc-capture/secrets.example.h to pc-capture/secrets.h, fill in Wi-Fi, and upload that capture-only firmware. Then configure CAMERA_URL in qr_pc_scanner.py to the camera's printed http://IP/capture URL and run the script on a computer with Python, OpenCV, NumPy, and Requests installed. The standalone QR firmware does not expose /capture and does not require the Python process.
 
-- Active member: fresh QR records exactly one entrance check-in.
-- Same request retry: same attendance ID; no new row.
-- QR replay, tampering, expiry, staff QR, missing dates, or suspended membership: denied.
-- Renewal/status changes after QR generation: checked again at scan time.
-- Wi-Fi/server/TLS failure: denied.
-- Member attendance and staff attendance show `ESP32-CAM` as the source.
+## Hardware verification still required
 
-CSV exports contain all loaded payment rows. Member exports contain only their own authorized records; staff exports include member identification. Amounts use PHP and dates use Asia/Manila. Spreadsheet formula-like text is escaped.
+The sketch has not been compiled or flashed against the physical camera in this workspace. Confirm the exact ESP32 board, PSRAM, OV3660 initialization, lighting/focus, Wi-Fi, Render TLS chain, and attendance response on the device before putting it into service. The API's live certificate chain was not verified here; if it does not chain to ISRG Root X1, update the firmware trust anchor to the provider's valid root CA. Do not replace certificate validation with an insecure TLS mode.
