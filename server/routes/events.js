@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import jwt from 'jsonwebtoken'
-import { isEventStaff } from '../services/fitPulseEvents.js'
+import { isEventStaff, emitDeletion } from '../services/fitPulseEvents.js'
 
 const AUDIENCE = 'fitpulse-events'
 const TICKET_SECONDS = 90
@@ -12,9 +12,33 @@ export function eventRoutes({
   authenticateEventStream,
   events,
   jwtSecret,
-  supabase
+  supabase,
+  rateLimit
 }) {
   const router = Router()
+  const limitState = rateLimit ? rateLimit({ max: 100 }) : (_req, _res, next) => next()
+
+  router.get('/events/inbox', authenticate, async (req, res, next) => {
+    if (!allowed(req.user.role)) return res.sendStatus(403)
+    const { data, error } = await supabase.rpc('read_fitpulse_inbox', { p_user_id: req.user.id })
+    if (error) return next(error)
+    return res.set('Cache-Control', 'no-store').json({ alerts: data || [] })
+  })
+
+  router.patch('/events/state', authenticate, limitState, async (req, res, next) => {
+    if (!allowed(req.user.role)) return res.sendStatus(403)
+    const { action, ids } = req.body || {}
+    if (!['read', 'dismiss', 'restore'].includes(action) || (ids !== undefined &&
+      (!Array.isArray(ids) || !ids.length || ids.length > 100 || ids.some(id => typeof id !== 'string' || !id.length || id.length > 250))))
+      return res.status(400).json({ message: 'Choose a valid notification action and notification IDs.' })
+    const { data, error } = await supabase.rpc('set_fitpulse_notification_state', {
+      p_user_id: req.user.id, p_action: action, p_ids: ids || null
+    })
+    if (error) return next(error)
+    if (action === 'dismiss' && data > 0) await emitDeletion(events.emitEvent, req.user,
+      { kind: 'notification', ids: ids || [], count: data }, { to: { userId: req.user.id }, section: 'Notifications' })
+    return res.set('Cache-Control', 'no-store').json({ changed: data || 0 })
+  })
 
   // Native EventSource cannot attach the existing Authorization header.
   router.post('/events/ticket', authenticate, (req, res) => {
@@ -104,6 +128,17 @@ export function eventRoutes({
         type: row.reminder_type,
         date: row.sent_at
       }))
+    })
+  })
+
+  router.use('/events', (error, req, res, next) => {
+    if (res.headersSent) return next(error)
+    const missingSchema = ['PGRST202', '42P01', '42703'].includes(error.code)
+    console.error('Pulsy request failed:', error.code || 'DATABASE_ERROR',
+      missingSchema ? 'Check migrations 029, 045, and 048 and reload the PostgREST schema.' : error.message)
+    return res.status(503).json({
+      code: 'NOTIFICATIONS_UNAVAILABLE',
+      message: 'Notifications are unavailable. Please try again shortly.'
     })
   })
 

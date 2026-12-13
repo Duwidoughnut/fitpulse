@@ -23,6 +23,7 @@ const endpoints = {
 // Resolve each card separately so a failed query leaves the other results available.
 export default function useDashboardData(token, revision, eventId) {
   const [cards, setCards] = useState({})
+  const [refreshing, setRefreshing] = useState(false)
   const schedule = useRef(null)
   const retry = useCallback(() => schedule.current?.(), [])
   useEffect(() => {
@@ -57,11 +58,13 @@ export default function useDashboardData(token, revision, eventId) {
         return
       }
       if (timer !== undefined || controller.signal.aborted) return
+      setRefreshing(true)
       timer = setTimeout(async () => {
         timer = undefined
         pending = true
         await Promise.all(Object.entries(endpoints).map(fetchCard))
         pending = false
+        if (!controller.signal.aborted) setRefreshing(false)
         if (queued && !controller.signal.aborted) {
           queued = false
           scheduleRead(250)
@@ -86,5 +89,5 @@ export default function useDashboardData(token, revision, eventId) {
   useEffect(() => {
     schedule.current?.(160)
   }, [revision, eventId])
-  return { cards, retry }
+  return { cards, retry, refreshing }
 }

@@ -1,6 +1,6 @@
 
 import { Router } from 'express'
-import { emitPayment } from '../services/fitPulseEvents.js'
+import { emitPayment, emitDeletion } from '../services/fitPulseEvents.js'
 
 import {
   ReportService
@@ -117,9 +117,10 @@ export function reportRoutes({
     handle(async (req, res) => {
       const result = await workflow.clear({
         kind: req.params.kind,
-        body: req.body
+        body: req.body,
+        actorId: req.user.id
       })
-
+      if (result.deleted > 0) await emitDeletion(emitEvent, req.user, { kind: req.params.kind, count: result.deleted })
       return res.json(result)
     })
   )
@@ -131,9 +132,10 @@ export function reportRoutes({
     handle(async (req, res) => {
       const result = await workflow.delete({
         kind: req.params.kind,
-        recordId: req.params.id
+        recordId: req.params.id,
+        actorId: req.user.id
       })
-
+      await emitDeletion(emitEvent, req.user, { kind: req.params.kind, id: req.params.id })
       return res.json(result)
     })
   )

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { toast } from '../utils/toast'
+import { useRef, useState } from 'react'
+import LoadingButton from './LoadingButton'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import ProfileAvatar from './ProfileAvatar'
@@ -41,6 +43,7 @@ async function preparePhoto(file) {
 export default function ProfilePhoto({ user, onSaved }) {
   const { token } = useAuth()
   const [pending, setPending] = useState(false)
+  const inputRef = useRef(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const upload = async (event) => {
@@ -52,12 +55,12 @@ export default function ProfilePhoto({ user, onSaved }) {
     setError('')
     try {
       const body = await preparePhoto(file)
-      const result = await apiRequest('/profile/avatar', {
+      const result = await toast.promise(apiRequest('/profile/avatar', {
         token,
         method: 'PUT',
         body,
         headers: { 'Content-Type': 'image/jpeg' }
-      })
+      }), { loading: 'Uploading profile photo…', success: 'Profile photo saved.' })
       onSaved({ ...user, avatarId: result.avatarId })
       setMessage('Profile photo saved.')
     } catch (cause) {
@@ -71,15 +74,17 @@ export default function ProfilePhoto({ user, onSaved }) {
     <div className="profile-photo">
       <ProfileAvatar user={user} large />
       <div>
-        <label className="photo-picker">
-          {pending ? 'Uploading...' : 'Change profile photo'}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={pending}
-            onChange={upload}
-          />
-        </label>
+        <LoadingButton className="photo-picker" type="button" loading={pending} onClick={() => inputRef.current?.click()}>
+          Change profile photo
+        </LoadingButton>
+        <input
+          ref={inputRef}
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={pending}
+          onChange={upload}
+        />
         <p>JPG, PNG, or WebP · up to 5 MB</p>
         {message && <p role="status">{message}</p>}
         {error && (

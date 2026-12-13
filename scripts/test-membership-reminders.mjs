@@ -191,7 +191,7 @@ function fixture({ smtp = true } = {}) {
     error: (message) => state.logs.push(message),
     info: (message) => state.logs.push(message)
   }
-  function createService() {
+  function createService(overrides = {}) {
     return createMembershipReminderService({
       supabase,
       mailer,
@@ -202,7 +202,8 @@ function fixture({ smtp = true } = {}) {
       loadDatabase: (sections) => {
         state.loads += 1
         return loadDatabase(supabase, sections)
-      }
+      },
+      ...overrides
     })
   }
   function addMember(patch = {}) {
@@ -505,25 +506,23 @@ test('legacy email_notifications preference is read and saved without changing i
   assert.equal(Object.hasOwn(settings, 'email_enabled'), false)
 })
 
-test('delivery status distinguishes failed attempts from SMTP acceptance and preserves receipts', async () => {
+test('delivery receipts distinguish failed attempts from SMTP acceptance and survive inbox dismissal', async () => {
   const f = fixture()
   f.addMember()
   const service = notificationsFor(f)
-  assert.equal((await service.list('admin-a')).notifications[0].delivery.state, 'not_sent')
+  assert.equal(f.state.receipts.size, 0)
   f.state.smtpFailure = true
   await f.service.runDue()
-  let list = await service.list('admin-a')
-  assert.equal(list.notifications[0].delivery.state, 'failed')
-  assert.equal(list.notifications[0].delivery.errorCode, 'SMTP_ERROR')
-  assert.ok(list.notifications[0].delivery.attemptedAt)
+  let receipt = [...f.state.receipts.values()][0]
+  assert.equal(receipt.sent_at, null)
+  assert.equal(receipt.last_error_code, 'SMTP_ERROR')
+  assert.ok(receipt.last_attempt_at)
   f.state.smtpFailure = false
   await f.service.runDue()
-  list = await service.list('admin-a')
-  assert.equal(list.notifications[0].delivery.state, 'sent')
-  assert.equal(list.notifications[0].delivery.messageId, '<reminder@fixture.test>')
-  assert.equal(list.notifications[0].delivery.sentAt, new Date(baseTime).toISOString())
-  assert.equal(list.email.lastCheckedAt, new Date(baseTime).toISOString())
-  assert.deepEqual(list.email.lastCounts, { sent: 1, failed: 0 })
+  receipt = [...f.state.receipts.values()][0]
+  assert.equal(receipt.message_id, '<reminder@fixture.test>')
+  assert.equal(receipt.sent_at, new Date(baseTime).toISOString())
+  const list = await service.list('admin-a')
   const receipts = structuredClone([...f.state.receipts])
   await service.dismiss('admin-a', list.notifications[0].id)
   assert.deepEqual([...f.state.receipts], receipts)
@@ -561,10 +560,11 @@ test('an expired claim with an unacknowledged SMTP attempt never claims that no 
   await f.service.runDue()
   assert.equal(f.state.messages.length, 1)
   f.state.time += 11 * 60_000
-  const list = await notificationsFor(f).list('admin-a')
-  assert.equal(list.notifications[0].delivery.state, 'unconfirmed')
-  assert.ok(list.notifications[0].delivery.attemptedAt)
-  assert.equal(list.notifications[0].delivery.sentAt, undefined)
+  const receipt = [...f.state.receipts.values()][0]
+  assert.ok(receipt.last_attempt_at)
+  assert.equal(receipt.sent_at, null)
+  assert.equal(receipt.last_error_code, null)
+  assert.equal(f.state.messages.length, 1)
 })
 
 test('missing dismissal migration is visible and cannot report a successful clear', async () => {
@@ -580,7 +580,17 @@ test('missing dismissal migration is visible and cannot report a successful clea
   assert.equal(f.project.admin_notification_dismissals.length, 0)
 })
 
-test('notification API enforces roles, confirmation, group scope and SMTP checks without real mail', async () => {
+test('expiry email delivery does not create a second copy of the database expiry alert', async () => {
+  const f = fixture()
+  f.addMember({ membershipEnd: iso(0) })
+  const events = []
+  const service = f.createService({ emitEvent: (_recipient, event) => events.push(event) })
+  assert.equal((await service.runDue()).sent, 1)
+  assert.equal(f.state.messages.length, 1)
+  assert.deepEqual(events, [])
+})
+
+test('notification API enforces admin access and clearing scope without exposing SMTP actions', async () => {
   const f = fixture()
   f.addMember()
   const notifications = notificationsFor(f)
@@ -620,12 +630,12 @@ test('notification API enforces roles, confirmation, group scope and SMTP checks
       headers: { 'Content-Type': 'application/json', ...(role ? { Authorization: role } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {})
     })
-    return { status: result.status, body: await result.json() }
+    return { status: result.status, body: await result.json().catch(() => ({})) }
   }
   try {
     assert.equal((await request('GET', '', null)).status, 401)
     assert.equal((await request('GET', '', 'member')).status, 403)
-    assert.equal((await request('GET', '', 'staff')).status, 200)
+    assert.equal((await request('GET', '', 'staff')).status, 403)
     assert.equal((await request('DELETE', '', 'staff', { confirmation: 'CLEAR' })).status, 403)
     assert.equal((await request('DELETE', '', 'admin', { confirmation: 'clear' })).status, 400)
     assert.equal(
@@ -634,19 +644,18 @@ test('notification API enforces roles, confirmation, group scope and SMTP checks
     )
     assert.equal((await request('DELETE', '/invalid')).status, 400)
     assert.equal((await request('POST', '/check-smtp', 'staff')).status, 403)
-    assert.equal((await request('POST', '/check-smtp')).status, 200)
-    assert.equal(verifications, 1)
+    assert.equal((await request('POST', '/check-smtp')).status, 404)
+    assert.equal(verifications, 0)
     assert.equal(f.state.messages.length, 0)
     assert.equal((await request('POST', '/check-email', 'staff')).status, 403)
-    assert.equal((await request('POST', '/check-email')).body.sent, 1)
-    assert.equal((await request('POST', '/check-email')).body.sent, 0)
+    assert.equal((await request('POST', '/check-email')).status, 404)
     const list = await request('GET')
-    assert.equal(list.body.notifications[0].delivery.state, 'sent')
+    assert.equal(list.body.notifications[0].delivery, undefined)
     const id = list.body.notifications[0].id
     assert.equal((await request('DELETE', `/${id}`)).body.deleted, 1)
     assert.equal((await request('DELETE', `/${id}`)).status, 404)
     assert.equal((await request('GET')).body.notifications.length, 0)
-    assert.equal(f.state.messages.length, 1)
+    assert.equal(f.state.messages.length, 0)
   } finally {
     server.closeAllConnections()
     await new Promise((resolve) => server.close(resolve))

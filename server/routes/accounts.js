@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { emitDeletion } from '../services/fitPulseEvents.js'
 import {
   authenticatePassword,
   PasswordAuthenticationError
@@ -25,7 +26,8 @@ export function accountRoutes({
   rateLimit,
   loadAccount,
   supabase,
-  createAuthClient
+  createAuthClient,
+  emitEvent
 }) {
   const router = Router()
 
@@ -56,7 +58,8 @@ export function accountRoutes({
       if (verified.id !== actor.authUserId)
         return res.status(401).json({ message: 'Your login could not be verified.' })
       const account = await loadAccount(req.params.id)
-      await deletionWorkflow.execute({ account, manual: true })
+      await deletionWorkflow.execute({ account, manual: true, actorId: req.user.id })
+      await emitDeletion(emitEvent, req.user, { kind: `${account.role} account`, id: account.id, name: account.name }, { section: 'Members' })
       return res.json({ message: 'Member account deleted.' })
     } catch (error) {
       if (error instanceof PasswordAuthenticationError || error.status)

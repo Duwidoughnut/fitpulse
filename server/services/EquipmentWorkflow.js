@@ -32,7 +32,7 @@ export class EquipmentWorkflow {
       database,
       equipment
     )
-    this.onSaved?.(saved)
+    await this.onSaved?.(saved)
     return saved
   }
 
@@ -62,7 +62,7 @@ export class EquipmentWorkflow {
     )
     if (saved.condition !== existingEquipment.condition || saved.category !== existingEquipment.category ||
         body.inspected || body.maintenanceNote !== undefined) {
-      this.onSaved?.(saved, existingEquipment, body)
+      await this.onSaved?.(saved, existingEquipment, body)
     }
     return saved
   }

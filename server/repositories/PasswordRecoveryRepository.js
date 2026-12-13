@@ -1,3 +1,5 @@
+import { updatePasswordGuarded } from '../services/guardedPasswordUpdate.js'
+
 /** Supabase access needed by existing password recovery API endpoints. */
 export class PasswordRecoveryRepository {
   constructor({ supabase, createAuthClient }) {
@@ -34,7 +36,7 @@ export class PasswordRecoveryRepository {
   }
 
   async setAuthPassword(authUserId, password) {
-    return this.supabase.auth.admin.updateUserById(authUserId, { password })
+    return updatePasswordGuarded({ supabase: this.supabase, authUserId, attributes: { password } })
   }
 
   async updatePasswordState(profile) {

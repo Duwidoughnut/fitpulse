@@ -1,3 +1,4 @@
+import LoadingButton from '../LoadingButton'
 import { useId, useRef, useState } from 'react'
 import EquipmentCategorySelect from '../EquipmentCategorySelect'
 import { Modal } from './AdminDialogParts'
@@ -32,45 +33,48 @@ function mdyToIso(value) {
   return iso
 }
 
-function DatePickerField({ label, name, defaultValue = '' }) {
+export function DatePickerField({ label, name, defaultValue = '' }) {
   const id = useId()
   const pickerRef = useRef(null)
   const [text, setText] = useState(() => isoToMdy(defaultValue))
   const iso = mdyToIso(text)
 
+  function openPicker() {
+    const picker = pickerRef.current
+    if (!picker || picker.matches(':disabled')) return
+    picker.focus()
+    try {
+      if (picker.showPicker) picker.showPicker()
+      else picker.click()
+    } catch {
+      // The editable native field remains available when showPicker is restricted.
+      picker.focus()
+    }
+  }
+
   return (
-    <label className="field" htmlFor={id}>
-      {label}
-      <div className="date-picker-field">
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className={`date-picker-field${iso ? ' has-value' : ''}`}>
         <input
           id={id}
-          className="clay-in"
-          type="text"
-          inputMode="numeric"
-          placeholder="mm/dd/yyyy"
-          autoComplete="off"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          pattern="\d{2}/\d{2}/\d{4}"
-          title="Use mm/dd/yyyy"
-        />
-        <input
           ref={pickerRef}
-          className="date-picker-native"
+          className="clay-in"
           type="date"
-          aria-label={`Choose ${label.toLowerCase()}`}
+          name={name}
           value={iso}
           onChange={(event) => setText(isoToMdy(event.target.value))}
         />
-        <span className="date-picker-trigger ib" aria-hidden="true">
+        <button className="date-picker-trigger ib" type="button" aria-label={`Select date: ${label}`}
+          aria-describedby={`${id}-tooltip`} onClick={openPicker}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
-        </span>
+        </button>
+        <span id={`${id}-tooltip`} role="tooltip" className="date-picker-tooltip">Select date</span>
       </div>
-      <input type="hidden" name={name} value={iso} />
-    </label>
+    </div>
   )
 }
 
@@ -118,9 +122,9 @@ export default function AdminOperationsDialogs({ modal, setModal, pending, error
               </select>
             </label>
             <div className="ma">
-              <button className="btn" type="submit">
+              <LoadingButton className="btn" type="submit" loading={pending}>
                 Save maintenance
-              </button>
+              </LoadingButton>
             </div>
           </form>
         </Modal>
@@ -167,7 +171,7 @@ export default function AdminOperationsDialogs({ modal, setModal, pending, error
               <DatePickerField label="Purchase date" name="purchaseDate" defaultValue={item?.purchaseDate || item?.purchase_date || ''} />
               <DatePickerField label="Last maintenance date" name="lastMaintenanceDate" defaultValue={item?.lastMaintenanceDate || item?.last_maintenance_date || item?.lastMaintenance || ''} />
               <div className="ma">
-                <button className="btn" type="submit">{editing ? 'Save changes' : 'Add'}</button>
+                <LoadingButton className="btn" type="submit" loading={pending}>{editing ? 'Save changes' : 'Add'}</LoadingButton>
               </div>
             </form>
           </Modal>

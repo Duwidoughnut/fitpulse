@@ -28,7 +28,8 @@ function inspectApp() {
       SUPABASE_PUBLISHABLE_KEY: 'unit-test-only',
       JWT_SECRET: 'unit-test-only',
       NODE_ENV: 'test',
-      PORT: '3001'
+      PORT: '3001',
+      APP_BASE_URL: 'https://fitpulse.example'
     }
   })
   assert.equal(run.status, 0, `Failed to assemble Express app:\n${run.stderr}`)

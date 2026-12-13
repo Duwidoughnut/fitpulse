@@ -184,7 +184,8 @@ export class MemberUpdateWorkflow {
       try {
         authResult = await this.authAdmin.updateUserById(
           authUserId,
-          credentials
+          credentials,
+          { expectedAuthVersion: authVersion }
         )
       } catch {
         throw new MemberUpdateWorkflowError(
@@ -223,6 +224,7 @@ export class MemberUpdateWorkflow {
       }
 
       authChanged = true
+      if (passwordChanged && Number.isInteger(authResult.authVersion)) authVersion = authResult.authVersion
     }
 
     // 6. Update the application database.

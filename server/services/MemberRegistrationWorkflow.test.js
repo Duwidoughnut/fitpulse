@@ -247,3 +247,19 @@ test('passes completed identity enrollment into persistence layer', async () => 
   await workflow.execute({ actorId: ACTOR_ID, prepared: { ...prepared, enrollment } })
   assert.deepEqual(calls.registered[0].enrollment, enrollment)
 })
+
+test('cleans up the new Auth account after a confirmed PostgreSQL constraint failure', async () => {
+  const { workflow, calls } = makeWorkflow({ dbError: Object.assign(new Error('Rejected'), {
+    code: 'REGISTRATION_SAVE_FAILED', cause: { code: '23514', message: 'Check constraint failed' }
+  }) })
+  await assert.rejects(workflow.execute({ actorId: ACTOR_ID, prepared }), { code: 'REGISTRATION_REJECTED' })
+  assert.deepEqual(calls.deleted, [AUTH_ID])
+})
+
+test('an unknown PostgreSQL completion result cannot delete a possibly committed member', async () => {
+  const { workflow, calls } = makeWorkflow({ dbError: Object.assign(new Error('Outcome unknown'), {
+    code: 'REGISTRATION_SAVE_FAILED', cause: { code: '40003' }
+  }) })
+  await assert.rejects(workflow.execute({ actorId: ACTOR_ID, prepared }), { code: 'REGISTRATION_OUTCOME_UNCERTAIN' })
+  assert.deepEqual(calls.deleted, [])
+})

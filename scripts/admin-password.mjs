@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
 import { passwordPolicy, passwordPolicyMessage } from '../shared/passwordPolicy.js'
+import { updatePasswordGuarded } from '../server/services/guardedPasswordUpdate.js'
 
 const email = process.env.ADMIN_EMAIL || 'admin@fitpulse.com'
 const newPassword = process.env.ADMIN_PASSWORD
@@ -40,21 +41,10 @@ if (roleError || role?.role_name?.toLowerCase() !== 'admin') {
   process.exit(1)
 }
 
-const { error: authError } = await supabase.auth.admin.updateUserById(profile.auth_user_id, {
-  password: newPassword,
-  email_confirm: true
-})
+const { error: authError } = await updatePasswordGuarded({ supabase, authUserId: profile.auth_user_id,
+  attributes: { password: newPassword, email_confirm: true } })
 if (authError) {
   console.error('Supabase could not update the administrator password:', authError.message)
-  process.exit(1)
-}
-
-const { error: profileError } = await supabase
-  .from('users')
-  .update({ auth_version: Number(profile.auth_version || 0) + 1 })
-  .eq('id', profile.id)
-if (profileError) {
-  console.error('Password updated, but existing app sessions could not be invalidated:', profileError.message)
   process.exit(1)
 }
 

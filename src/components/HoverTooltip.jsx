@@ -70,7 +70,7 @@ export function IconTooltips() {
     }
     function show(control, icon) {
       if (
-        !control || control.disabled || !icon ||
+        !control || control.disabled || !icon || control.matches('.date-picker-trigger') ||
         (control.closest("#fitpulse-sidebar, .fitpulse-bottom-nav, .fitpulse-more-list") &&
           !control.matches(".sidebar-theme-toggle, [role='switch']"))
       ) {

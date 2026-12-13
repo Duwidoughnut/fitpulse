@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton'
 import { useState } from 'react'
 
 export default function CreatedMemberCredentials({
@@ -49,7 +50,7 @@ export default function CreatedMemberCredentials({
       </dl>
       {date && (
         <>
-          <button type="button" className="btn ghost" onClick={copyPassword}>Copy</button>
+          <LoadingButton type="button" className="btn ghost" onClick={copyPassword}>Copy</LoadingButton>
           {copyStatus && <p role="status">{copyStatus}</p>}
         </>
       )}

@@ -1,3 +1,4 @@
+import LoadingButton from '../LoadingButton'
 import ProfilePhoto from '../ProfilePhoto'
 import ProfileEmailChange from '../ProfileEmailChange'
 import CloudAccountLinkForm from '../CloudAccountLinkForm'
@@ -51,9 +52,9 @@ export default function AdminSettingsSection({ currentUser, setCurrentUser, prof
             </label>
             <p id={`${tabsId}-email-note`} className="form-help">Use Change email below to update your sign-in email securely.</p>
             <div className="settings-form-actions">
-              <button className="btn" type="submit" disabled={pending || loading}>
-                {pending ? 'Saving...' : 'Save changes'}
-              </button>
+              <LoadingButton className="btn" type="submit" disabled={pending || loading} loading={pending}>
+                Save changes
+              </LoadingButton>
             </div>
           </form>
           <div className="settings-email-change">
@@ -96,9 +97,9 @@ export default function AdminSettingsSection({ currentUser, setCurrentUser, prof
                   defaultChecked={Boolean(data.settings.emailOn)} />
               </label>
             )}
-            <button className="btn" disabled={pending || loading}>
-              {pending ? 'Saving...' : 'Save preferences'}
-            </button>
+            <LoadingButton className="btn" disabled={pending || loading} loading={pending}>
+              Save preferences
+            </LoadingButton>
           </form> : <p className="form-help" aria-busy={loading}>
             {loading ? '—' : 'Preferences unavailable. Retry above.'}
           </p>}

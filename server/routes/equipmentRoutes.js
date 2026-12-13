@@ -3,6 +3,7 @@ import { gorillaEvents } from '../../shared/gorillaEvents.js'
 import { EquipmentService, EquipmentError } from '../services/EquipmentService.js'
 import { EquipmentRepository } from '../repositories/EquipmentRepository.js'
 import { EquipmentWorkflow } from '../services/EquipmentWorkflow.js'
+import { emitDeletion } from '../services/fitPulseEvents.js'
 
 export function registerEquipmentRoutes(app, { authenticate, requireRole, loadDatabase, saveDatabase, supabase, emitEvent }) {
   // ---------------------------------------------------------
@@ -19,7 +20,7 @@ export function registerEquipmentRoutes(app, { authenticate, requireRole, loadDa
       saveDatabase
     }),
     onSaved(equipment, previous, changes) {
-      const notify = (alert) => emitEvent?.({ to: 'admins' }, alert)
+      const notify = (alert) => emitEvent?.({ to: 'admins', databaseEvent: true }, alert)
       if (!previous) return notify(gorillaEvents.equipmentAdded(equipment.name))
       if (equipment.condition !== previous.condition) {
         if (equipment.condition === 'Out of Service')
@@ -90,10 +91,12 @@ export function registerEquipmentRoutes(app, { authenticate, requireRole, loadDa
   // Keep maintenance history: the database clears its equipment link on deletion.
   app.delete('/api/admin/equipment/:id', authenticate, requireRole('admin'), async (req, res) => {
     try {
-      const { data, error } = await supabase.from('gym_equipment')
-        .delete().eq('id', req.params.id).select('id').maybeSingle()
+      const { data, error } = await supabase.rpc('delete_fitpulse_record_audited', {
+        p_actor_id: req.user.id, p_kind: 'equipment', p_id: req.params.id
+      })
       if (error) throw error
       if (!data) return res.status(404).json({ message: 'Equipment not found.' })
+      await emitDeletion(emitEvent, req.user, { kind: 'equipment', id: data.id, name: data.name }, { section: 'Equipment' })
       return res.json({ message: 'Equipment deleted.' })
     } catch (error) {
       return handleEquipmentError(error, res)

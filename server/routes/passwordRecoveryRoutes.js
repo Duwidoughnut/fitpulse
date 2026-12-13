@@ -1,14 +1,8 @@
-import { PasswordRecoveryService, PasswordRecoveryWorkflowError } from '../services/PasswordRecoveryService.js'
-import { PasswordRecoveryRepository } from '../repositories/PasswordRecoveryRepository.js'
-import { PasswordRecoveryWorkflow } from '../services/PasswordRecoveryWorkflow.js'
+import { createPasswordResetService } from '../services/passwordResetLinks.js'
 
-export function registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, passwordPolicy, passwordPolicyMessage, supabase, createAuthClient, clientUrl }) {
+export function registerPasswordRecoveryRoutes(app, { rateLimit, supabase, clientUrl, getEmailDelivery }) {
   // Same original password recovery routes; Supabase operations now live in an OOP workflow.
-  const passwordRecoveryWorkflow = new PasswordRecoveryWorkflow({
-    service: new PasswordRecoveryService({ emailPattern, passwordPolicy, passwordPolicyMessage }),
-    repository: new PasswordRecoveryRepository({ supabase, createAuthClient }),
-    clientUrl
-  })
+  const passwordRecoveryWorkflow = createPasswordResetService({ supabase, clientUrl, getEmailDelivery })
 
   app.post('/api/auth/forgot-password', rateLimit({
     max: 5,
@@ -17,7 +11,7 @@ export function registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, p
     try {
       return res.json(await passwordRecoveryWorkflow.forgotPassword(req.body))
     } catch (error) {
-      if (error instanceof PasswordRecoveryWorkflowError) {
+      if (error.status) {
         return res.status(error.status).json({ message: error.message })
       }
       console.error('Forgot-password request failed:', error.message)
@@ -32,9 +26,9 @@ export function registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, p
     keyGenerator: req => typeof req.body?.code === 'string' ? req.body.code : ''
   }), async (req, res) => {
     try {
-      return res.json(await passwordRecoveryWorkflow.exchangeSession(req.body))
+      return res.set('Cache-Control', 'no-store').json(await passwordRecoveryWorkflow.inspect(req.body))
     } catch (error) {
-      if (error instanceof PasswordRecoveryWorkflowError) {
+      if (error.status) {
         return res.status(error.status).json({ message: error.message })
       }
       console.error('Recovery session exchange failed:', error.message)
@@ -44,14 +38,11 @@ export function registerPasswordRecoveryRoutes(app, { rateLimit, emailPattern, p
     }
   })
 
-  app.post('/api/auth/reset-password', async (req, res) => {
+  app.post('/api/auth/reset-password', rateLimit({ max: 10 }), async (req, res) => {
     try {
-      return res.json(await passwordRecoveryWorkflow.resetPassword({
-        body: req.body,
-        authorization: req.headers.authorization || ''
-      }))
+      return res.set('Cache-Control', 'no-store').json(await passwordRecoveryWorkflow.resetPassword(req.body))
     } catch (error) {
-      if (error instanceof PasswordRecoveryWorkflowError) {
+      if (error.status) {
         return res.status(error.status).json({ message: error.message })
       }
       console.error('Password reset failed:', error.message)

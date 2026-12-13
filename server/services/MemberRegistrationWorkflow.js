@@ -78,6 +78,11 @@ export async function cleanupRejectedAuthUser(authAdmin, authUserId) {
 function isConfirmedRollback(error) {
   const pg = error?.cause
 
+  // SQL data/constraint/transaction/schema errors are definite rollbacks, unlike
+  // transport timeouts where the commit response may simply have been lost.
+  if (/^(22|23|42|53|54|55)[A-Z0-9]{3}$/.test(pg?.code || '') ||
+    ['40001', '40P01', '57014', 'PGRST202', 'PGRST204'].includes(pg?.code)) return true
+
   if (
     error?.code === 'REGISTRATION_CONFLICT' &&
     pg?.code === '23505'

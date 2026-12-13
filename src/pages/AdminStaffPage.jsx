@@ -1,3 +1,5 @@
+import { toast } from '../utils/toast'
+import LoadingButton from '../components/LoadingButton'
 import AdminDashboard from '../components/admin/dashboard/AdminDashboard'
 import AdminMembersSection from '../components/admin/AdminMembersSection'
 import AdminEquipmentSection from '../components/admin/AdminEquipmentSection'
@@ -32,10 +34,12 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
   const mobile = useIsMobile()
   const [currentUser, setCurrentUser] = useState(user)
   const [section, setSection] = useState('Dashboard')
+  const [profileSettingsKey, setProfileSettingsKey] = useState(0)
   const dashboardOpen = section === 'Dashboard'
   const [revision, setRevision] = useState(0)
   const [planAttempt, setPlanAttempt] = useState(0)
   const [planError, setPlanError] = useState('')
+  const [plansLoading, setPlansLoading] = useState(false)
   const [data, setData] = useState({
     members: [],
     membershipPlans: [],
@@ -48,7 +52,6 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
   })
   const [error, setError] = useState('')
   const [fieldError, setFieldError] = useState(null)
-  const [notice, setNotice] = useState('')
   const [modal, setModal] = useState(() => startMemberCreation ? { kind: 'create' } : null)
   const [deletion, setDeletion] = useState(null)
   const [query, setQuery] = useState('')
@@ -122,10 +125,16 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
   useEffect(() => {
     if (!dashboardOpen || modal?.kind !== 'create') return
     const controller = new AbortController()
-    setPlanError('')
+    setPlansLoading(true)
     apiRequest('/admin/membership-plans', { token, signal: controller.signal })
-      .then(result => { if (!controller.signal.aborted) setData(previous => ({ ...previous, ...result })) })
+      .then(result => {
+        if (!controller.signal.aborted) {
+          setData(previous => ({ ...previous, ...result }))
+          setPlanError('')
+        }
+      })
       .catch(cause => { if (!controller.signal.aborted) setPlanError(cause.message) })
+      .finally(() => { if (!controller.signal.aborted) setPlansLoading(false) })
     return () => controller.abort()
   }, [token, dashboardOpen, modal?.kind, planAttempt])
   useEffect(() => {
@@ -176,10 +185,9 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
     setPending(true)
     setError('')
     setFieldError(null)
-    setNotice('')
     try {
 
-      const result = await apiRequest(path, { token, ...options })
+      const result = await toast.promise(apiRequest(path, { token, ...options }), { loading: 'Saving changes…', success: result => result.message || message })
 
       if (result.signInRequired) {
         onSignOut()
@@ -191,7 +199,6 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
         setCurrentUser(result.user)
       }
 
-      setNotice(result.message || message)
 
 
       if (onSuccess) onSuccess(result)
@@ -221,6 +228,10 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
   }) : []
   const showMember = (member) => setModal({ kind: 'view', member })
   const selectSection = useCallback((nextSection) => {
+    if (nextSection === 'Profile settings') {
+      setProfileSettingsKey(value => value + 1)
+      nextSection = 'Settings'
+    }
     if (nextSection === 'Members') setOnlyExpiring(false)
     setError('')
     setSection(nextSection)
@@ -242,7 +253,6 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
 
   const scanQr = useCallback(async (qrToken) => {
     setError('')
-    setNotice('')
 
     try {
       const result = await apiRequest('/admin/attendance/scan', {
@@ -269,7 +279,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
           ? 'This check-in was already recorded.'
           : `Check-in recorded for ${result.memberName}.`
 
-      setNotice(message)
+      toast.success(message)
 
       // Refresh attendance records after a successful scan.
       await load()
@@ -308,7 +318,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       'Member account created.',
       (result) => {
         if (!result.member) return
-        setModal(null)
+        setModal({ kind: 'member-email', member: result.member, credentialEmailSent: result.credentialEmailSent === true })
         // The matching SSE ID keeps the creator's confirmation and live event to one alert.
         if (result.notificationId)
           notify?.(pulsyEvents.memberCreated(result.member.name, result.member.id), result.notificationId)
@@ -434,6 +444,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
     'Help Center': <HelpCenter role={currentUser?.role || 'admin'} onNavigate={selectSection} />,
     Settings: (
       <AdminSettingsSection
+        key={profileSettingsKey}
         currentUser={currentUser}
         setCurrentUser={setCurrentUser}
         profile={profile}
@@ -459,11 +470,11 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       error={error}
       fieldError={fieldError}
       planError={dashboardOpen ? planError : ''}
+      plansLoading={plansLoading}
       onRetryPlans={() => setPlanAttempt(value => value + 1)}
       deletion={deletion}
       setDeletion={setDeletion}
       load={load}
-      setNotice={setNotice}
       renewals={renewals}
       money={money}
       date={date}
@@ -497,28 +508,22 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       {error && !(dashboardOpen && modal?.kind === 'create') && (
         <p className="dashboard-feedback is-error" role="alert">
           {error}
-          <button
+          <LoadingButton
             type="button"
+            loading={!dashboardOpen && loading}
             onClick={() => {
-              setError('')
-              if (dashboardOpen) setRevision(value => value + 1)
-              else {
+              if (dashboardOpen) {
+                setError('')
+                setRevision(value => value + 1)
+              } else {
                 setLoading(true)
-                load()
+                return load()
               }
             }}
           >
             Retry
-          </button>
+          </LoadingButton>
         </p>
-      )}
-      {notice && (
-        <div className="dashboard-feedback" role="status">
-          {notice}
-          <button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>
-            &times;
-          </button>
-        </div>
       )}
     </DashboardShell>
   )

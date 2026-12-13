@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import LoadingButton from '../../LoadingButton'
 
 export default function ChartCard({ title, subtitle, loading, error, empty, onRetry, children }) {
   // The chart title identifies the region when its Retry action is announced.
@@ -13,19 +14,19 @@ export default function ChartCard({ title, subtitle, loading, error, empty, onRe
         <h2 id={titleId}>{title}</h2>
         <p>{subtitle}</p>
       </div>
-      {loading ? (
-        <div className="analytics-chart-state" role="status">
-          <span className="analytics-sr-only">Loading {title}</span>
-          <div className="analytics-skeleton analytics-chart-skeleton" aria-hidden="true" />
-        </div>
-      ) : error ? (
+      {error ? (
         <div className="analytics-chart-state" role="alert">
           <p>{error}</p>
           {onRetry && (
-            <button className="btn ghost" type="button" onClick={onRetry}>
+            <LoadingButton className="btn ghost" type="button" onClick={onRetry} loading={loading}>
               Retry
-            </button>
+            </LoadingButton>
           )}
+        </div>
+      ) : loading ? (
+        <div className="analytics-chart-state" role="status">
+          <span className="analytics-sr-only">Loading {title}</span>
+          <div className="analytics-skeleton analytics-chart-skeleton" aria-hidden="true" />
         </div>
       ) : empty ? (
         <div className="analytics-chart-state" role="status">

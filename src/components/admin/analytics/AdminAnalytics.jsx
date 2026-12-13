@@ -34,7 +34,7 @@ function useAnalyticsResource(path, token, refreshKey) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    setState({ data: null, loading: true, error: '' })
+    setState(previous => ({ ...previous, data: null, loading: true }))
     apiRequest(`/analytics/${path}`, { token, signal: controller.signal })
       .then((data) => {
         if (!validPayload[path](data))
@@ -47,7 +47,13 @@ function useAnalyticsResource(path, token, refreshKey) {
       })
     return () => controller.abort()
   }, [path, token, refreshKey, attempt])
-  return { ...state, onRetry: () => setAttempt((value) => value + 1) }
+  return {
+    ...state,
+    onRetry: () => {
+      setState(previous => ({ ...previous, loading: true }))
+      setAttempt(value => value + 1)
+    }
+  }
 }
 
 export default function AdminAnalytics({ refreshKey }) {

@@ -64,7 +64,15 @@ export class ReportRepository {
   }
 
   // Delete an individual report record.
-  async deleteRecord({ collection, id }) {
+  async deleteRecord({ collection, id, actorId, kind }) {
+    if (actorId) {
+      const { data, error } = await this.supabase.rpc('delete_fitpulse_record_audited', {
+        p_actor_id: actorId, p_kind: kind, p_id: id
+      })
+      if (error) throw new ReportRepositoryError('Unable to delete this record. Check migration 046 and linked records.', 409)
+      if (!data) throw new ReportRepositoryError('Record not found. It may already have been deleted.', 404)
+      return true
+    }
     const { table, key } = collection
 
     const { data, error } = await this.supabase
@@ -96,11 +104,12 @@ export class ReportRepository {
   }
 
   // Clear records using the existing PostgreSQL RPC.
-  async clearCategory(category) {
+  async clearCategory(category, actorId) {
     const { data, error } = await this.supabase.rpc(
-      'clear_fitpulse_report_records',
+      actorId ? 'clear_fitpulse_records_audited' : 'clear_fitpulse_report_records',
       {
-        p_category: category
+        p_category: category,
+        ...(actorId ? { p_actor_id: actorId } : {})
       }
     )
 

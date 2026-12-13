@@ -1,10 +1,12 @@
 import { Router } from 'express'
+import { emitDeletion } from '../services/fitPulseEvents.js'
 
 export function notificationRoutes({
   authenticate,
   requireRole,
   rateLimit,
-  notifications
+  notifications,
+  emitEvent
 }) {
   const router = Router()
   router.use(
@@ -21,12 +23,16 @@ export function notificationRoutes({
       return res.status(400).json({ message: 'Type CLEAR to confirm.' })
     if (req.body.group !== undefined && !['membership', 'equipment'].includes(req.body.group))
       return res.status(400).json({ message: 'Choose a valid notification group.' })
-    res.json({ deleted: await notifications.dismiss(req.user.id, undefined, req.body.group) })
+    const deleted = await notifications.dismiss(req.user.id, undefined, req.body.group)
+    if (deleted) await emitDeletion(emitEvent, req.user, { kind: 'notification', group: req.body.group, count: deleted }, { section: 'Notifications' })
+    res.json({ deleted })
   })
   router.delete('/admin/notifications/:id', requireRole('admin'), async (req, res) => {
     if (!/^[a-f0-9]{64}$/.test(req.params.id))
       return res.status(400).json({ message: 'Invalid notification identifier.' })
-    res.json({ deleted: await notifications.dismiss(req.user.id, req.params.id) })
+    const deleted = await notifications.dismiss(req.user.id, req.params.id)
+    await emitDeletion(emitEvent, req.user, { kind: 'notification', id: req.params.id, count: deleted }, { section: 'Notifications' })
+    res.json({ deleted })
   })
   router.use('/admin/notifications', (error, req, res, next) => {
     if (error.status) return res.status(error.status).json({ message: error.message })

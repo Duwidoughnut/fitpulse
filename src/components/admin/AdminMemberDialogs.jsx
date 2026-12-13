@@ -1,3 +1,4 @@
+import LoadingButton from '../LoadingButton'
 import { useContext } from 'react'
 import DataTable from '../DataTable'
 import ProfileAvatar from '../ProfileAvatar'
@@ -60,6 +61,11 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
             </dl>
           </section>
           <div className="ma">
+            {currentUser?.role === 'admin' && modal.member.mustChangePassword && modal.member.credentialEmailSent === false && (
+              <button className="btn ghost" type="button" onClick={() => setModal({ kind: 'member-email', member: modal.member, credentialEmailSent: false })}>
+                Resend email
+              </button>
+            )}
             {currentUser?.role === 'admin' && (
               <button className="btn ghost" type="button" onClick={() => setModal({ kind: 'reenroll', member: modal.member })}>
                 Re-enroll face
@@ -133,7 +139,7 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
               <small className="form-help">Members change their sign-in email in Settings and confirm both inboxes.</small>
             </label>
             <div className="ma">
-              <button className="btn">Save changes</button>
+              <LoadingButton className="btn" loading={pending}>Save changes</LoadingButton>
             </div>
           </form>
         </Modal>
@@ -185,7 +191,7 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
               </select>
             </label>
             <div className="ma">
-              <button className="btn">Renew</button>
+              <LoadingButton className="btn" loading={pending}>Renew</LoadingButton>
             </div>
           </form>
         </Modal>
@@ -223,7 +229,7 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
               </select>
             </label>
             <div className="ma">
-              <button className="btn">Save payment</button>
+              <LoadingButton className="btn" loading={pending}>Save payment</LoadingButton>
             </div>
           </form>
         </Modal>

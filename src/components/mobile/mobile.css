@@ -1,5 +1,5 @@
 /* Mobile layout uses the dashboard theme for surfaces, text, and controls. */
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .app.fitpulse-mobile:is(.admin-app, .member-app) {
     --line: var(--id);
     --accent: var(--orange);
@@ -111,7 +111,7 @@
     background: transparent;
     color: var(--muted);
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 400;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -153,9 +153,6 @@
   }
   .fitpulse-nav-primary:hover .fitpulse-nav-primary-icon {
     transform: translateY(-3px);
-  }
-  .fitpulse-nav-primary:active .fitpulse-nav-primary-icon {
-    transform: scale(0.92);
   }
 
   .fitpulse-stat-grid {
@@ -380,7 +377,7 @@
   }
   dialog.fitpulse-bottom-sheet > .experience-dialog.clay {
     position: relative;
-    width: min(640px, 100%);
+    width: min(768px, 100%);
     max-width: 100%;
     max-height: min(92%, calc(100dvh - var(--safe-top)));
     overflow: auto;
@@ -449,7 +446,7 @@
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .fitpulse-sheet-grip {
     display: none;
   }

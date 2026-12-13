@@ -1,5 +1,5 @@
-const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
-const API_URL = import.meta.env.PROD
+const configuredApiUrl = import.meta.env?.VITE_API_URL?.trim()
+const API_URL = import.meta.env?.PROD
   ? (/^https?:\/\//i.test(configuredApiUrl || '')
       ? configuredApiUrl
       : 'https://semproj-group-9.onrender.com/api')
@@ -36,6 +36,7 @@ export async function apiResponse(path, options = {}) {
     error.status = response.status
     error.code = payload.code
     error.field = payload.field
+    error.fields = payload.fields
     error.remainingAttempts = payload.remainingAttempts
     error.retryAfterSeconds = payload.retryAfterSeconds ?? (Number(response.headers.get('Retry-After')) || undefined)
     error.rejectedAttempts = payload.rejectedAttempts

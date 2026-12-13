@@ -1,3 +1,5 @@
+import { toast } from '../utils/toast'
+import LoadingButton from './LoadingButton'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
@@ -19,12 +21,12 @@ export default function CloudAccountLinkForm({ user, onLinked }) {
     setError('')
     try {
       const body = Object.fromEntries(new FormData(event.currentTarget))
-      const result = await apiRequest('/profile/link-supabase', {
+      const result = await toast.promise(apiRequest('/profile/link-supabase', {
         token,
         method: 'POST',
         body: JSON.stringify(body),
         signal: controller.signal
-      })
+      }), { loading: 'Linking account…', success: 'Account linked.' })
       if (controller.signal.aborted) return
       login(result.session)
       onLinked?.(result.session.user)
@@ -71,9 +73,9 @@ export default function CloudAccountLinkForm({ user, onLinked }) {
               {error}
             </p>
           )}
-          <button className="btn" disabled={pending}>
-            {pending ? 'Linking...' : 'Link and use cloud password'}
-          </button>
+          <LoadingButton className="btn" disabled={pending} loading={pending}>
+            Link and use cloud password
+          </LoadingButton>
         </fieldset>
       </form>
     </section>

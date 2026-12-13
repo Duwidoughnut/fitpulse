@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton'
 import { useEffect, useRef, useState } from 'react'
 import { MEMBER_TERMS_VERSION } from '../../shared/memberTerms.js'
 import { displayDate } from '../utils/displayDate'
@@ -102,9 +103,9 @@ export default function MemberTerms({ ticket, onAccepted, onCancel }) {
           <button className="btn ghost cancel-button" type="button" disabled={busy} onClick={onCancel}>
             Cancel
           </button>
-          <button className="btn" type="submit" disabled={!readToEnd || !accepted || busy}>
-            {busy ? 'Continuing…' : 'Continue to sign in'}
-          </button>
+          <LoadingButton className="btn" type="submit" disabled={!readToEnd || !accepted || busy} loading={busy}>
+            Continue to sign in
+          </LoadingButton>
         </div>
       </form>
     </Dialog>

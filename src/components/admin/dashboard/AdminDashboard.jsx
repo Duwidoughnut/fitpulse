@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import LoadingButton from '../../LoadingButton'
 import { displayDate, displayDateTime } from '../../../utils/displayDate'
 import useDashboardData from './useDashboardData'
 import { GrowthChart, PaymentsChart, QrChart, WeeklyChart } from './DashboardCharts'
@@ -84,7 +85,7 @@ export default function AdminDashboard({
   onCreateMember,
   onReports
 }) {
-  const { cards, retry } = useDashboardData(token, revision, eventId)
+  const { cards, retry, refreshing } = useDashboardData(token, revision, eventId)
   const errors = [
     ...new Set(
       Object.values(cards)
@@ -101,9 +102,9 @@ export default function AdminDashboard({
           <span>
             {errors.join(' ') || 'Timeline sources unavailable: ' + warnings.join(', ') + '.'}
           </span>
-          <button type="button" onClick={retry}>
+          <LoadingButton type="button" onClick={retry} loading={refreshing}>
             Retry
-          </button>
+          </LoadingButton>
         </div>
       )}
       <div className="pulse-layout">

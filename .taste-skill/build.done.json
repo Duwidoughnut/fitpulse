@@ -1,0 +1,11 @@
+{
+ "page": null,
+ "url": "http://127.0.0.1:50804/?route=login",
+ "root": "dist",
+ "kind": "software",
+ "category": "gym member login",
+ "primary": "Log in",
+ "rounds": 3,
+ "start": "2026-12-11T08:56:28.282Z",
+ "by": "gate.mjs --start"
+}

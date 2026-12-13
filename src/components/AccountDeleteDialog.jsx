@@ -1,3 +1,5 @@
+import { toast } from '../utils/toast'
+import LoadingButton from './LoadingButton'
 
 import { useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
@@ -27,14 +29,14 @@ export default function AccountDeleteDialog({ account, onClose, onDeleted }) {
     setError('')
 
     try {
-      await apiRequest(`/admin/members/${account.id}`, {
+      await toast.promise(apiRequest(`/admin/members/${account.id}`, {
         token,
         method: 'DELETE',
         body: JSON.stringify({
           confirmation: values.get('confirmation'),
           currentPassword: values.get('currentPassword')
         })
-      })
+      }), { loading: 'Deleting account…', success: 'Account deleted.' })
     } catch (cause) {
       setError(
         cause.message || 'Unable to delete the account. Please try again.'
@@ -97,13 +99,13 @@ export default function AccountDeleteDialog({ account, onClose, onDeleted }) {
             Cancel
           </button>
 
-          <button
+          <LoadingButton
             className="btn danger"
             type="submit"
             disabled={busy}
-          >
-            {busy ? 'Deleting...' : 'Delete account'}
-          </button>
+           loading={busy}>
+            Delete account
+          </LoadingButton>
         </div>
       </form>
     </Dialog>

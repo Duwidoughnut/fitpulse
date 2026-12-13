@@ -1,3 +1,4 @@
+import { toast } from './utils/toast'
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useAuth } from './auth/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -132,7 +133,11 @@ export default function App() {
   }, [login, navigate])
 
   const handleLogout = useCallback(async () => {
-    if (await signOut()) navigate('login', { replace: true })
+    const id = toast.loading('Logging out…')
+    if (await signOut()) {
+      toast.success('Logged out.', id)
+      navigate('login', { replace: true })
+    } else toast.error('FitPulse could not end your session. Try signing out again.', id)
   }, [signOut, navigate])
 
   if (token && user?.mustChangePassword && ['user', 'admin', 'register'].includes(route)) {

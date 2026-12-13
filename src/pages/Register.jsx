@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { toast } from '../utils/toast'
+import LoadingButton from '../components/LoadingButton'
+import { useRef, useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { apiRequest } from '../utils/api'
 import './Login.css'
@@ -8,6 +10,7 @@ export default function Register({ navigate }) {
   const [createdMember, setCreatedMember] = useState(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const submissionLock = useRef(false)
   const [plans, setPlans] = useState([])
   const [selectedPlan, setSelectedPlan] = useState('')
 
@@ -27,24 +30,26 @@ export default function Register({ navigate }) {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (pending) return
+    if (submissionLock.current) return
     setError('')
+    submissionLock.current = true
     setPending(true)
     const form = event.currentTarget
     try {
       const values = Object.fromEntries(new FormData(form))
       values.recordPayment = new FormData(form).get('recordPayment') === 'on'
-      const result = await apiRequest('/admin/members', {
+      const result = await toast.promise(apiRequest('/admin/members', {
         method: 'POST',
         token,
         body: JSON.stringify(values)
-      })
+      }), { loading: 'Creating account…', success: 'Member account created.' })
       form.reset()
       setSelectedPlan('')
       setCreatedMember(result)
     } catch (cause) {
       setError(cause.message)
     } finally {
+      submissionLock.current = false
       setPending(false)
     }
   }
@@ -139,9 +144,9 @@ export default function Register({ navigate }) {
               {error}
             </p>
           )}
-          <button className="btn lbtn" disabled={pending}>
-            {pending ? 'Creating...' : 'Create account'}
-          </button>
+          <LoadingButton className="btn lbtn" disabled={pending} loading={pending}>
+            Create account
+          </LoadingButton>
           <button className="btn ghost" type="button" onClick={() => navigate('admin')}>
             Back
           </button>

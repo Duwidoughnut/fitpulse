@@ -1,8 +1,9 @@
 import { MemberUpdateService } from '../services/MemberUpdateService.js'
 import { MemberUpdateRepository } from '../repositories/MemberUpdateRepository.js'
 import { MemberUpdateWorkflow } from '../services/MemberUpdateWorkflow.js'
+import { updatePasswordGuarded } from '../services/guardedPasswordUpdate.js'
 
-export function registerMemberUpdateRoutes(app, { authenticate, requireRole, loadDatabase, validAccountInput, passwordPolicy, passwordPolicyMessage, supabase, publicAccount }) {
+export function registerMemberUpdateRoutes(app, { authenticate, requireRole, loadDatabase, validAccountInput, passwordPolicy, passwordPolicyMessage, supabase, publicAccount, emitEvent }) {
   app.patch(
     '/api/admin/members/:id',
     authenticate,
@@ -69,7 +70,11 @@ export function registerMemberUpdateRoutes(app, { authenticate, requireRole, loa
         const workflow = new MemberUpdateWorkflow({
           service,
           repository,
-          authAdmin: supabase.auth.admin
+          authAdmin: {
+            updateUserById: (authUserId, attributes, operation) => attributes.password
+              ? updatePasswordGuarded({ supabase, authUserId, attributes, expectedAuthVersion: operation?.expectedAuthVersion })
+              : supabase.auth.admin.updateUserById(authUserId, attributes)
+          }
         })
 
         // STEP 4: Let the workflow handle the update.
@@ -100,6 +105,7 @@ export function registerMemberUpdateRoutes(app, { authenticate, requireRole, loa
         }
 
         // STEP 6: Return the updated member.
+        await emitEvent?.({ to: 'admins', databaseEvent: true }, { eventType: 'profile_updated' })
         return res.json({
           member: publicAccount(member)
         })

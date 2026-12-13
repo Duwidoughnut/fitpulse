@@ -20,12 +20,48 @@ function respondFailure(res, error) {
 /** All evidence is ephemeral. Only a normalized face embedding is stored after registration. */
 export function identityVerificationRoutes({ authenticate, requireRole, rateLimit, jwtSecret, supabase, loadAccount, createSession, engine = verifyBiometric }) {
   const router = Router()
+  let activeFaceJobs = 0
+  async function runMemberFaceCheck(payload) {
+    if (activeFaceJobs >= 2)
+      throw new BiometricError('Face verification is busy. Keep the camera open; scanning will continue.', 'BIOMETRIC_BUSY', 503)
+    activeFaceJobs += 1
+    try { return await engine(payload) }
+    finally { activeFaceJobs -= 1 }
+  }
   function readMemberFaceProof(challenge) {
     const proof = readProof(challenge, 'face_login', jwtSecret)
     if (proof.termsVersion !== MEMBER_TERMS_VERSION)
       throw new BiometricError('Accept the current member terms before facial verification.', 'TERMS_REQUIRED', 403)
     return proof
   }
+
+  router.post('/auth/face-login/start', async (req, res) => {
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+      if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email))
+        return res.status(400).json({ message: 'Enter your member email address to use face login.' })
+      if (!jwtSecret) throw new BiometricError('Face login is temporarily unavailable. Log in with a password or use Forgot Password.', 'BIOMETRIC_UNAVAILABLE', 503)
+      const { data: profile, error } = await supabase.from('users').select('id').eq('email', email).maybeSingle()
+      if (error) throw error
+      const account = profile ? await loadAccount(profile.id) : null
+      const unavailable = () => res.status(403).json({
+        code: 'FACE_LOGIN_UNAVAILABLE',
+        message: 'Face login is available only for active members with an enrolled face. Log in with a password or use Forgot Password.'
+      })
+      if (!account || account.status !== 'active' || account.role !== 'user' || account.email?.trim().toLowerCase() !== email)
+        return unavailable()
+      const { data: enrollment, error: enrollmentError } = await supabase.from('fitpulse_face_templates')
+        .select('embedding').eq('user_id', account.id).maybeSingle()
+      if (enrollmentError) throw enrollmentError
+      if (!validEmbedding(enrollment?.embedding)) return unavailable()
+      res.set('Cache-Control', 'no-store')
+      // This challenge permits scanning only; a face match must precede terms or a session.
+      return res.json({ challenge: issueProof({
+        purpose: 'face_login', memberId: account.id,
+        authVersion: account.authVersion || 0, termsVersion: MEMBER_TERMS_VERSION
+      }, jwtSecret, '3m') })
+    } catch (error) { return respondFailure(res, error) }
+  })
   // Live previews run in memory; they do not enroll members or write camera images.
   router.post('/admin/identity/id-guidance', authenticate, requireRole('admin'), rateLimit({ max: 400 }), async (req, res) => {
     try {
@@ -52,10 +88,10 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
     } catch (error) { return respondFailure(res, error) }
   })
 
-  router.post('/auth/face-guidance', rateLimit({ max: 400, keyGenerator: req => req.body?.challenge }), async (req, res) => {
+  router.post('/auth/face-guidance', async (req, res) => {
     try {
       readMemberFaceProof(req.body?.challenge)
-      const result = await engine({ task: 'face-guidance', image: ensurePhoto(req.body?.image) })
+      const result = await runMemberFaceCheck({ task: 'face-guidance', image: ensurePhoto(req.body?.image) })
       res.set('Cache-Control', 'no-store')
       return res.json(result)
     } catch (error) { return respondFailure(res, error) }
@@ -125,7 +161,7 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
     } catch (error) { return respondFailure(res, error) }
   })
 
-  router.post('/auth/face-login', rateLimit({ max: 10, keyGenerator: req => req.body?.challenge }), async (req, res) => {
+  router.post('/auth/face-login', async (req, res) => {
     try {
       const { challenge, frames, motion } = req.body || {}
       const proof = readMemberFaceProof(challenge)
@@ -135,26 +171,38 @@ export function identityVerificationRoutes({ authenticate, requireRole, rateLimi
       const { data: enrollment, error } = await supabase.from('fitpulse_face_templates').select('embedding').eq('user_id', account.id).maybeSingle()
       if (error || !validEmbedding(enrollment?.embedding))
         return res.status(503).json({ message: 'Registered face unavailable. Contact the gym administrator.' })
-      await engine({ task: 'face', frames: ensureFrames(frames), motion: ensureMotion(motion), embedding: enrollment.embedding })
+      await runMemberFaceCheck({ task: 'face', frames: ensureFrames(frames), motion: ensureMotion(motion), embedding: enrollment.embedding })
       consumeFaceChallenge(proof.nonce, proof.exp)
-      const { data: verifiedMember, error: verificationSaveError } = await supabase
+      let { data: verifiedMember, error: verificationSaveError } = await supabase
         .from('users')
         .update({ face_verified_at: new Date().toISOString() })
         .eq('id', account.id)
         .eq('status', 'active')
-        .select('id')
+        .select('id, member_terms_version')
         .maybeSingle()
       if (verificationSaveError) {
         if (isMissingFaceVerificationTimestampColumn(verificationSaveError)) {
-          console.warn('Face verification cadence migration is pending; this member will need to verify again at next sign-in.')
+          console.warn('Face verification timestamp column is unavailable; checking member terms separately.')
+          const fallback = await supabase.from('users').select('id, member_terms_version')
+            .eq('id', account.id).eq('status', 'active').maybeSingle()
+          if (fallback.error) throw fallback.error
+          verifiedMember = fallback.data
         } else {
           console.error('Face verification timestamp could not be saved:', verificationSaveError.code || verificationSaveError.name || 'database_error')
           return res.status(503).json({ message: 'Face verification could not be saved. Please try again.', code: 'FACE_VERIFICATION_SAVE_FAILED' })
         }
       }
-      if (!verifiedMember && !isMissingFaceVerificationTimestampColumn(verificationSaveError))
+      if (!verifiedMember)
         return res.status(403).json({ message: 'The member account is no longer available.' })
       res.set('Cache-Control', 'no-store')
+      if (verifiedMember.member_terms_version !== MEMBER_TERMS_VERSION) {
+        return res.json({
+          requiresTerms: true,
+          termsTicket: issueEnrollmentTicket('member_login_terms', {
+            memberId: account.id, authVersion: account.authVersion || 0
+          })
+        })
+      }
       return res.json(createSession(account, proof.termsVersion))
     } catch (error) { return respondFailure(res, error) }
   })

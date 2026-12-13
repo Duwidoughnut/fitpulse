@@ -679,7 +679,10 @@ body:has(.app) {
 .settings-email-change .mf {
   margin-top: 16px;
 }
-@media (max-width: 1023px) and (min-width: 640px) {
+@media (max-width: 1023px) and (min-width: 768px) {
+  .app:is(.admin-app, .member-app).admin-reference-layout #nav .nav {
+    font-weight: 400;
+  }
   .app:is(.admin-app, .member-app).admin-reference-layout .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app:is(.admin-app, .member-app).admin-reference-layout:not(.fitpulse-mobile) {
     grid-template-columns: minmax(0, 1fr);
@@ -709,7 +712,7 @@ body:has(.app) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .app:is(.admin-app, .member-app).admin-reference-layout :is(.g4, .g2) { grid-template-columns: minmax(0, 1fr); }
   .app:is(.admin-app, .member-app).admin-reference-layout .fitpulse-mobile-content > .card,
   .app:is(.admin-app, .member-app).admin-reference-layout .fitpulse-more-list {

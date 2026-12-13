@@ -1,11 +1,15 @@
 
 import { Router } from 'express'
-import { resolveMx } from 'node:dns/promises'
+import jwt from 'jsonwebtoken'
+import { randomBytes } from 'node:crypto'
+import { duplicateMemberFields } from '../../shared/memberIdentity.js'
+import { composeMemberName } from '../../shared/memberName.js'
+import { checkMemberEmail } from '../services/emailVerification.js'
+import { sendMemberCredentials } from '../services/memberCredentialEmail.js'
 import { gorillaEvents } from '../../shared/gorillaEvents.js'
 import { emitPayment } from '../services/fitPulseEvents.js'
 import { readEnrollmentTicket, consumeEnrollmentTicket, assertSameMember, validEmbedding } from '../services/identityProof.js'
 import { BiometricError } from '../services/biometricEngine.js'
-import { welcomeEmail } from '../services/emailTemplates.js'
 
 import {
   MemberRegistrationError
@@ -19,6 +23,7 @@ export function memberRegistrationRoutes({
   authenticate,
   requireRole,
   loadDatabase,
+  loadAccount,
   supabase,
   validAccountInput,
   paymentMethod,
@@ -28,20 +33,17 @@ export function memberRegistrationRoutes({
   rateLimit,
   clientUrl,
   emitEvent,
-  publicAccount
+  publicAccount,
+  jwtSecret = randomBytes(32).toString('hex'),
+  verifyEmail = checkMemberEmail
 }) {
   const router = Router()
   const applyRateLimit = typeof rateLimit === 'function'
     ? (options) => rateLimit(options)
-    : (_req, _res, next) => next()
+    : () => (_req, _res, next) => next()
 
-  async function emailDomainHasMailRoute(email) {
-    const domain = email.slice(email.lastIndexOf('@') + 1)
-    // Reserved .test addresses are used by local fixtures and never resolve publicly.
-    if (domain.endsWith('.test') && process.env.NODE_ENV !== 'production') return true
-    const records = await resolveMx(domain)
-    return records.some(record => record.exchange && record.exchange !== '.')
-  }
+  const emailTicket = (email, name, result) => jwt.sign({ email, name, status: result.status }, jwtSecret,
+    { algorithm: 'HS256', audience: 'fitpulse-email-check', expiresIn: '15m' })
 
   router.post(
     '/admin/members/email-check',
@@ -56,18 +58,18 @@ export function memberRegistrationRoutes({
 
       try {
         const database = await loadDatabase(['accounts'])
-        const existing = database.accounts.some(account => String(account.email || '').trim().toLowerCase() === email)
-        if (existing)
-          return res.status(409).json({ message: 'An account with this email already exists.', field: 'email' })
-        const hasMailRoute = await emailDomainHasMailRoute(email)
-        if (!hasMailRoute)
-          return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
-        return res.json({ valid: true, message: 'The address format and mail domain look valid. Confirm the spelling with the member.' })
+        const name = composeMemberName(req.body.firstName, req.body.lastName) || String(req.body.name || '').trim()
+        if (!name || name.length > 100)
+          return res.status(400).json({ message: 'Enter the member’s full name.', field: 'lastName' })
+        const fields = duplicateMemberFields(database.accounts, { name, email })
+        if (Object.keys(fields).length) return res.status(409).json({ message: 'An account with these details already exists.', fields })
+        const result = await verifyEmail(email)
+        if (result.status === 'invalid')
+          return res.status(422).json({ message: result.message, field: 'email', fields: { email: result.message } })
+        return res.json({ valid: true, ...result, verificationTicket: emailTicket(email, name, result) })
       } catch (error) {
-        if (['ENODATA', 'ENOTFOUND', 'ENOTIMP'].includes(error?.code))
-          return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
-        console.error('Member email domain lookup failed:', error?.code || 'DNS_LOOKUP_ERROR')
-        return res.status(503).json({ message: 'Unable to check the email domain right now. Try again.' })
+        console.error('Member validation failed:', error?.code || 'VALIDATION_ERROR')
+        return res.status(503).json({ message: 'Unable to check for duplicate accounts. Please retry.' })
       }
     }
   )
@@ -156,15 +158,22 @@ export function memberRegistrationRoutes({
           })
         }
 
-        try {
-          if (!(await emailDomainHasMailRoute(input.email)))
-            return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
-        } catch (cause) {
-          if (['ENODATA', 'ENOTFOUND', 'ENOTIMP'].includes(cause?.code))
-            return res.status(422).json({ message: 'This email domain has no mail server. Check the address spelling.', field: 'email' })
-          console.error('Member email domain lookup failed:', cause?.code || 'DNS_LOOKUP_ERROR')
-          return res.status(503).json({ message: 'Unable to check the email domain right now. Try again.' })
-        }
+        let emailResult
+        if (body.verificationTicket) {
+          try {
+            const checked = jwt.verify(body.verificationTicket, jwtSecret, {
+              algorithms: ['HS256'], audience: 'fitpulse-email-check'
+            })
+            if (checked.email !== input.email || checked.name !== input.name) throw new Error('Details changed')
+            emailResult = checked
+          } catch {
+            return res.status(400).json({ message: 'Member details changed or the email check expired. Repeat step one.', field: 'email' })
+          }
+        } else emailResult = await verifyEmail(input.email)
+        if (emailResult.status === 'invalid')
+          return res.status(422).json({ message: emailResult.message, field: 'email' })
+        if (emailResult.status !== 'safe' && body.emailWarningAccepted !== true)
+          return res.status(409).json({ message: 'Email verification is uncertain. Confirm the warning in step one before continuing.', field: 'email' })
 
         // 5. Create the Auth account and save the profile, membership, and optional payment.
         // Prevent two concurrent account creations from reusing an enrollment.
@@ -196,47 +205,37 @@ export function memberRegistrationRoutes({
           authVersion: 0
         }
 
-        // The account is already committed. Never return the temporary password to the UI.
-        // If SMTP fails after commit, keep the account and direct the member to password reset.
+        // A committed account remains available for a safe, password-rotating retry.
         let credentialEmailSent = false
         try {
-          await mailer.sendMail({
-            from,
-            to: member.email,
-            ...welcomeEmail({
-              name: member.name,
-              email: member.email,
-              temporaryPassword,
-              loginUrl: clientUrl
-            })
-          })
+          await sendMemberCredentials({ supabase, actorId: req.user.id, member, temporaryPassword, clientUrl, getEmailDelivery })
           credentialEmailSent = true
         } catch (cause) {
-          const code = /^[A-Z_]{2,40}$/.test(cause?.code || '') ? cause.code : 'SMTP_ERROR'
-          console.error('Member credentials email delivery failed:', code)
+          console.error('Member credentials email delivery failed:', cause.code || 'EMAIL_DELIVERY_FAILED')
         }
 
         // Notify after commit. The opaque ID also deduplicates the creator's local alert.
         if (prepared.recordPayment) {
-          emitPayment(emitEvent, {
+          await emitPayment(emitEvent, {
             memberId: member.id, memberName: member.name,
             amount: Number(prepared.planRecord.price), method: prepared.method
           })
         }
-        const notificationId = emitEvent?.(
-          { to: 'admins' },
+        const notificationId = await emitEvent?.(
+          { to: 'admins', databaseEvent: true },
           gorillaEvents.memberCreated(member.name, member.id)
         )
 
         // 7. Return safe member details and email-delivery status.
         res.set('Cache-Control', 'no-store')
 
-        return res.status(201).json({
+        return res.status(credentialEmailSent ? 201 : 202).json({
+          code: credentialEmailSent ? undefined : 'CREDENTIAL_EMAIL_FAILED',
           credentialEmailSent,
           notificationId,
           message: credentialEmailSent
             ? 'Member account created. Sign-in details were emailed to the member.'
-            : 'Member account created, but the credentials email could not be confirmed. Ask the member to use Forgot password.',
+            : 'The member was saved, but the credentials email failed. Select Resend email; do not create the member again.',
           member: {
             ...publicAccount(member),
             memberCode: persisted.member_code,
@@ -286,6 +285,22 @@ export function memberRegistrationRoutes({
       }
     }
   )
+
+  router.post('/admin/members/:id/resend-email', authenticate, requireRole('admin'),
+    applyRateLimit({ max: 5 }), async (req, res) => {
+      res.set('Cache-Control', 'no-store')
+      try {
+        const member = await loadAccount(req.params.id)
+        if (!member || !['user', 'member'].includes(member.role))
+          return res.status(404).json({ message: 'Member account not found.' })
+        await sendMemberCredentials({ supabase, actorId: req.user.id, member, clientUrl, getEmailDelivery })
+        return res.json({ credentialEmailSent: true, message: 'Sign-in details were emailed to the member.' })
+      } catch (error) {
+        console.error('Credentials resend failed:', error.code || 'EMAIL_DELIVERY_FAILED')
+        return res.status(error.status || 503).json({ message: error.status ? error.message
+          : 'The email could not be sent. Check SMTP and select Resend email to retry.' })
+      }
+    })
 
   return router
 }

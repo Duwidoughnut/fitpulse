@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton'
 import { useEffect, useId, useRef, useState } from 'react'
 import DoodleBackground from './DoodleBackground'
 import ProfileAvatar from './ProfileAvatar'
@@ -353,10 +354,10 @@ export default function DashboardShell({
             <button className="btn ghost cancel-button" type="button" disabled={signOutPending} onClick={() => setModal('')}>
               Cancel
             </button>
-            <button className="btn" type="button" disabled={signOutPending} onClick={onSignOut}>
+            <LoadingButton className="btn" type="button" disabled={signOutPending} onClick={onSignOut} loading={signOutPending}>
               <Icon name="out" size={16} />
-              {signOutPending ? 'Logging out...' : 'Log out'}
-            </button>
+              Log out
+            </LoadingButton>
           </div>
         </>
       ) : (
@@ -449,7 +450,7 @@ export default function DashboardShell({
     return (
       <MobileLayout activeSection={activeSection} onSectionChange={select} mainRef={mainRef}
         onCreateMember={onCreateMember} role={role} className={shellClassName}
-        profile={profile} Icon={Icon}
+        profile={profile} Icon={Icon} onLogout={confirmSignOut}
         loading={loading}
         content={<DashboardDataContext.Provider value={{ ready: dataReady, loading }}>
           {mobileViews[activeSection] ?? content}

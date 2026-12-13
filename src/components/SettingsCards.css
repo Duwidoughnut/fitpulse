@@ -1,0 +1,108 @@
+.settings-utility-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.settings-utility-card .settings-utility-heading h2 {
+  margin: 0 0 8px;
+}
+
+.settings-utility-card .settings-utility-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.settings-utility-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 44px;
+  padding-top: 16px;
+  border-top: 1px solid var(--id);
+  cursor: pointer;
+}
+
+.settings-utility-copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.settings-utility-copy > span:first-child {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-utility-copy > span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.settings-utility-control .settings-pulsy-switch {
+  appearance: none;
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--card2);
+  cursor: pointer;
+}
+
+.settings-pulsy-switch::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 150ms ease-out;
+}
+
+.settings-utility-control .settings-pulsy-switch:checked {
+  border-color: var(--orange);
+  background: var(--orange);
+}
+
+.settings-pulsy-switch:checked::before {
+  background: #fff;
+  transform: translateX(20px);
+}
+
+.settings-pulsy-switch:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 4px;
+}
+
+.settings-utility-card .settings-privacy-action {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .settings-utility-control {
+    gap: 16px;
+  }
+
+  .settings-utility-card .settings-privacy-action {
+    align-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-pulsy-switch::before {
+    transition: none;
+  }
+}

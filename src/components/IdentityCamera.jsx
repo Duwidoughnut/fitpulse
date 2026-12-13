@@ -1,3 +1,4 @@
+import LoadingButton from './LoadingButton'
 import { useEffect, useRef, useState } from 'react'
 import { apiRequest } from '../utils/api'
 import { recordBlink } from '../../shared/faceMotion.js'
@@ -66,13 +67,15 @@ function changeFromPrevious(current, last) {
  * Auto-capture takes a photo once per mounted camera, after successive positive checks.
  * Back-side ID scanning requires a separate explicit action in CreateMemberSheet.
  */
-export default function IdentityCamera({ instruction, facingMode = 'user', onCapture, disabled = false, overlay = '', side = '', captureLabel = 'Capture photo', guide = null, autoCapture = false }) {
+export default function IdentityCamera({ instruction, facingMode = 'user', onCapture, disabled = false, overlay = '', side = '', captureLabel = 'Capture photo', guide = null, autoCapture = false, onChallengeExpired }) {
   const video = useRef(null)
   const stream = useRef(null)
   const motion = useRef({ neutral: null, neutralYaw: null, turned: null, count: 0, yaw: null, lastSignature: null, steady: 0 })
   const captureSent = useRef(false)
   const onCaptureRef = useRef(onCapture)
   onCaptureRef.current = onCapture
+  const onChallengeExpiredRef = useRef(onChallengeExpired)
+  onChallengeExpiredRef.current = onChallengeExpired
   const autoCaptureRef = useRef(autoCapture)
   autoCaptureRef.current = autoCapture
   const [error, setError] = useState('')
@@ -115,8 +118,17 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
           const cameras = await navigator.mediaDevices.enumerateDevices()
           if (active) setDevices(cameras.filter(d => d.kind === 'videoinput'))
         }
-      } catch {
-        if (active) setError('Unable to access camera. Check browser permission and camera selection.')
+      } catch (cause) {
+        stream.current?.getTracks().forEach(t => t.stop())
+        stream.current = null
+        if (active) {
+          const message = cause?.name === 'NotAllowedError'
+            ? 'Camera permission was denied. Allow camera access in your browser and retry.'
+            : cause?.name === 'NotFoundError'
+              ? 'No camera was found. Connect a camera and retry.'
+              : 'Unable to access the camera. Check browser permission and camera selection.'
+          setError(message)
+        }
       }
     }
     void start()
@@ -248,6 +260,8 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
         }
       } catch (cause) {
         if (active) {
+          if (cause?.code === 'INVALID_VERIFICATION' && guideChallenge)
+            onChallengeExpiredRef.current?.()
           setLiveReady(false)
           setLiveMessage(cause?.message || 'Live check is unavailable. Please check the backend.')
         }
@@ -266,7 +280,7 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
       ? { neutral: motion.current.neutral, turned: motion.current.turned, yaw: motion.current.yaw }
       : null
     captureSent.current = true
-    onCaptureRef.current(photo, evidence)
+    return onCaptureRef.current(photo, evidence)
   }
 
   return (
@@ -291,20 +305,20 @@ export default function IdentityCamera({ instruction, facingMode = 'user', onCap
       </div>
       {guideType && <div className={`fp-live-feedback ${liveReady ? 'is-ready' : ''}`} role="status" aria-live="polite"><span className="fp-live-pulse" />{liveMessage}</div>}
       {!overlay && <p className="form-help">{instruction}</p>}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}{guide?.challenge ? ' Use Back to login to log in with a password or choose Forgot Password.' : ''}</p>}
       {autoCapture ? (
         <p className="fp-auto-capture-status" role="status">
           {captureSent.current ? 'Photo captured automatically.' : guideType === 'id' ? 'Auto-capture is on. You can also capture the ID now if needed.' : 'Auto-capture is on. Follow the live instructions; no button press needed.'}
         </p>
       ) : (
-        <button className="btn" type="button" disabled={!ready || disabled || captureSent.current || (Boolean(guideType) && !liveReady)} onClick={capture}>
-          {!ready ? 'Starting camera…' : guideType && !liveReady ? 'Checking live view…' : captureLabel}
-        </button>
+        <LoadingButton className="btn" type="button" disabled={!ready || disabled || captureSent.current || (Boolean(guideType) && !liveReady)} onClick={capture} loading={!ready || disabled}>
+          {captureLabel}
+        </LoadingButton>
       )}
       {autoCapture && guideType === 'id' && !captureSent.current && (
-        <button className="btn" type="button" disabled={!ready || disabled} onClick={capture}>
+        <LoadingButton className="btn" type="button" disabled={!ready || disabled} onClick={capture} loading={!ready || disabled}>
           Capture ID now
-        </button>
+        </LoadingButton>
       )}
     </div>
   )

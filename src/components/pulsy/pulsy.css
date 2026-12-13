@@ -16,7 +16,7 @@
 }
 
 /* On a phone clear the bottom navigation bar and the browser safe area. */
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .pulsy {
     right: calc(12px + var(--safe-right));
     bottom: calc(84px + var(--safe-bottom));
@@ -24,7 +24,7 @@
 }
 
 /* On a dashboard with a sidebar the launcher sits at the bottom of it. */
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   body:has(#fitpulse-sidebar) .pulsy {
     --pulsy-popup-left: 0px;
     --pulsy-popup-right: auto;
@@ -144,7 +144,7 @@ body:has(dialog.experience-modal[open]) .pulsy {
   left: auto;
   width: min(300px, calc(100vw - 32px));
 }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .pulsy.is-disabled .pulsy-toast {
     bottom: calc(84px + var(--safe-bottom));
   }
@@ -243,6 +243,13 @@ body:has(dialog.experience-modal[open]) .pulsy {
   background: var(--card);
   box-shadow: var(--clay-shadow, 0 14px 36px var(--sd), inset 1px 1px 2px var(--il));
   animation: pulsy-pop 190ms ease-out;
+}
+
+.pulsy-toast time {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .pulsy-header {

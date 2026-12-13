@@ -61,7 +61,7 @@ export function registerActivityAndPaymentRoutes(app, { authenticate, requireRol
         })
 
         // STEP 3: Return the result.
-        emitPayment(emitEvent, payment)
+        await emitPayment(emitEvent, payment)
         return res.status(201).json({
           payment
         })

@@ -62,7 +62,7 @@ export function createFitPulseApp({ supabaseClient = supabase } = {}) {
   return {
     app, port: config.port, accountSeedWorkflow: dependencies.accountSeedWorkflow, startReminders,
     startRockyAlerts: () => startRockyMembershipAlerts({
-      loadDatabase: dependencies.loadDatabase, emitEvent: dependencies.events.emitEvent
+      loadDatabase: dependencies.loadDatabase, emitEvent: dependencies.events.emitEvent, supabase: supabaseClient
     })
   }
 }

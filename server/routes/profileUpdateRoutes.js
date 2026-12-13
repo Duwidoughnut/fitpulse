@@ -13,7 +13,8 @@ export function registerProfileUpdateRoutes(app, {
   createAuthClient,
   clientUrl,
   emailPattern,
-  loadAccount
+  loadAccount,
+  emitEvent
 }) {
   const profileUpdateWorkflow = new ProfileUpdateWorkflow({
     service: new ProfileUpdateService({
@@ -33,6 +34,7 @@ export function registerProfileUpdateRoutes(app, {
         body: req.body
       })
 
+      await emitEvent?.({ to: 'admins', databaseEvent: true }, { eventType: 'profile_updated' })
       return res.json({
         user: publicAccount(account)
       })

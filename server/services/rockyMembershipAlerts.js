@@ -3,10 +3,10 @@ import { gorillaEvents } from '../../shared/gorillaEvents.js'
 import { memberExpiryDue, membershipAlertType } from './membershipReminders.js'
 
 const DAY_MS = 86_400_000
-const CHECK_INTERVAL_MS = 5 * 60_000
+const CHECK_INTERVAL_MS = 60_000
 
 export function startRockyMembershipAlerts({
-  loadDatabase, emitEvent, logger = console, now = Date.now,
+  loadDatabase, emitEvent, supabase, logger = console, now = Date.now,
   setTimer = setTimeout, clearTimer = clearTimeout
 }) {
   let published = new Set()
@@ -15,6 +15,10 @@ export function startRockyMembershipAlerts({
 
   async function check() {
     try {
+      if (supabase) {
+        const { error } = await supabase.rpc('publish_fitpulse_expired_memberships')
+        if (error) throw error
+      }
       const { accounts, settings } = await loadDatabase(['accounts', 'settings'])
       const checkedAt = now()
       const current = new Set()
@@ -30,14 +34,15 @@ export function startRockyMembershipAlerts({
           published.add(id)
         }
 
-        if (type) {
+        if (type && !(supabase && type === 'expired')) {
           const days = Math.max(1, Math.ceil((end - checkedAt) / DAY_MS))
           const key = createHash('sha256').update(`${member.subscriptionId}:${end}:${type}`).digest('hex')
           const event = type === 'expired'
             ? gorillaEvents.expired(member.name)
             : gorillaEvents.expiring(member.name, days)
           await publish('admins', {
-            ...event, target: { section: 'Members', memberId: member.id }
+            ...event, eventType: type === 'expired' ? 'membership_expired' : 'membership_expiring',
+            memberId: member.id, target: { section: 'Members', memberId: member.id }
           }, `membership-staff:${key}`)
         }
         if (memberExpiryDue(member, checkedAt)) {
@@ -45,7 +50,7 @@ export function startRockyMembershipAlerts({
             ...gorillaEvents.expiring(null, 3), target: { section: 'Membership' }
           }, `membership-user-early:${period}`)
         }
-        if (type === 'expired') {
+        if (type === 'expired' && !supabase) {
           const key = createHash('sha256').update(`${member.subscriptionId}:${end}:expired`).digest('hex')
           await publish({ userId: member.id }, {
             ...gorillaEvents.expired(null), target: { section: 'Membership' }
@@ -54,7 +59,7 @@ export function startRockyMembershipAlerts({
       }
       published = current
     } catch (error) {
-      logger.error('Rocky could not save membership reminders:', error.code || 'DATABASE_ERROR')
+      logger.error('Pulsy could not save membership reminders:', error.code || 'DATABASE_ERROR')
     } finally {
       if (!stopped) {
         timer = setTimer(check, CHECK_INTERVAL_MS)
