@@ -417,18 +417,27 @@ def document_guidance(req):
     contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     candidates = []
     area = float(work.shape[0] * work.shape[1])
-    for contour in sorted(contours, key=cv2.contourArea, reverse=True)[:24]:
+    for contour in sorted(contours, key=cv2.contourArea, reverse=True)[:48]:
         perimeter = cv2.arcLength(contour, True)
         if perimeter < 1:
             continue
-        approx = cv2.approxPolyDP(contour, 0.03 * perimeter, True)
-        if len(approx) != 4 or not cv2.isContourConvex(approx):
-            continue
-        x, y, bw, bh = cv2.boundingRect(approx)
-        fraction = cv2.contourArea(approx) / area
-        aspect = max(bw, bh) / max(1, min(bw, bh))
-        if 1.25 <= aspect <= 2.4 and .04 < fraction < .94:
-            candidates.append((fraction, x, y, bw, bh))
+        # Rounded ID corners and printed borders often produce 5-10 polygon
+        # vertices. Try progressively simpler approximations instead of
+        # rejecting every outline that is not a perfect quadrilateral.
+        for epsilon in (.02, .035, .05):
+            approx = cv2.approxPolyDP(contour, epsilon * perimeter, True)
+            if not 4 <= len(approx) <= 10 or not cv2.isContourConvex(approx):
+                continue
+            fraction = cv2.contourArea(approx) / area
+            (_, _), (rect_width, rect_height), _ = cv2.minAreaRect(approx)
+            short_side = min(rect_width, rect_height)
+            if short_side <= 0:
+                continue
+            aspect = max(rect_width, rect_height) / short_side
+            if 1.25 <= aspect <= 2.4 and .04 < fraction < .94:
+                x, y, bw, bh = cv2.boundingRect(approx)
+                candidates.append((fraction, x, y, bw, bh))
+                break
     # Fail closed: a clear, still camera frame is not evidence that an ID is
     # present. Previously this path fell through to POSITION_OK when no card
     # outline was found, which could auto-capture an empty room/background.
