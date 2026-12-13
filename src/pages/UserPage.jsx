@@ -296,7 +296,7 @@ export default function UserPage({ user, onSignOut }) {
           <h2>QR check-in</h2>
           <Icon name="qr" />
         </div>
-        <MemberQr member={currentUser} latestEvent={latestEvent} />
+        <MemberQr member={currentUser} />
         <dl className="member-details">
           <div>
             <dt>Member ID</dt>
@@ -389,7 +389,7 @@ export default function UserPage({ user, onSignOut }) {
       onSectionChange={selectSection}
       content={views[section]}
       mobileViews={mobileViews}
-      mobileQr={<MemberQr member={currentUser} latestEvent={latestEvent} />}
+      mobileQr={<MemberQr member={currentUser} />}
       notificationCount={loading ? 0 : unreadNotificationCount}
       loading={loading}
       dataReady={recordsReady}

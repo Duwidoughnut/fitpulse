@@ -21,6 +21,7 @@ static constexpr uint32_t NTP_RETRY_MS = 30000;
 static constexpr uint32_t HTTP_TIMEOUT_MS = 9000;
 static constexpr uint32_t RETRY_BASE_MS = 1000;
 static constexpr uint32_t RETRY_MAX_MS = 30000;
+static constexpr uint32_t QR_REARM_MS = 2000;
 static constexpr time_t MIN_VALID_TIME = 1700000000;
 
 ESP32QRCodeReader qrReader(CAMERA_MODEL_AI_THINKER, FRAMESIZE_QVGA);
@@ -41,6 +42,7 @@ size_t lastTerminalTokenLength = 0;
 bool hasLastTerminalToken = false;
 uint32_t lastWifiAttempt = 0;
 uint32_t lastNtpAttempt = 0;
+uint32_t lastQrObservedAt = 0;
 bool wifiWasConnected = false;
 
 bool timeReached(uint32_t now, uint32_t deadline) {
@@ -114,6 +116,15 @@ void rememberTerminalToken() {
   pendingScan.active = false;
 }
 
+void rearmAfterQrLeavesView() {
+  if (!hasLastTerminalToken || lastQrObservedAt == 0) return;
+  if (millis() - lastQrObservedAt < QR_REARM_MS) return;
+
+  hasLastTerminalToken = false;
+  lastTerminalTokenLength = 0;
+  lastQrObservedAt = 0;
+  Serial.println("QR left the camera view. Ready to scan the same membership QR again.");
+}
 void scheduleRetry(const char *reason) {
   const uint8_t exponent = pendingScan.retryCount < 5 ? pendingScan.retryCount : 5;
   uint32_t delayMs = RETRY_BASE_MS << exponent;
@@ -281,8 +292,12 @@ void setup() {
 void loop() {
   maintainNetworkAndClock();
 
-  if (qrReader.receiveQrCode(&qrData, 100)) {
+  const bool receivedQr = qrReader.receiveQrCode(&qrData, 100);
+  if (receivedQr && qrData.valid) {
+    lastQrObservedAt = millis();
     queueDecodedQr();
+  } else {
+    rearmAfterQrLeavesView();
   }
 
   sendPendingScan();

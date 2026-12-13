@@ -76,16 +76,7 @@ migration is not already installed. Verify session-function permissions with the
 read-only `supabase/checks/session_revocation.sql` query. Older FitPulse login tokens
 without a per-session ID require users to sign in once after the session update.
 
-If `038_restore_membership_period_qr.sql` was applied while testing reusable QR
-codes, run `039_restore_single_use_member_qr.sql` to restore the two-minute
-single-use QR permissions.
-
-Before deploying the short member QR references, apply
-`supabase/migrations/040_short_member_qr_references.sql` after migration 035 in
-the same project. Apply migration 039 only if you previously applied 038.
-The QR contains a random 22-character reference; only its SHA-256 hash is stored.
-The existing membership checks, two-minute expiry, and single-use attendance
-transaction remain in force. Existing JWT QR values remain accepted during rollout.
+Migrations 038-042 document earlier QR experiments. Apply migration 049_membership_lifetime_reusable_qr.sql after migration 048 and before deploying the matching API/web code. It clears old QR references and redemption-cache rows, but leaves attendance history untouched. Each member then receives one stable opaque QR for the current membership period. It works on later visits without a member refresh; the API and database recheck account status, membership dates, request ID, and cooldown on every scan. Members should reopen the QR page once after migration. Do not apply migration 039 after 049 because it restores single-use behavior.
 
 Apply `037_sync_fitpulse_auth_credentials.sql` once when upgrading from the reference
 Auth credential trigger. It replaces that trigger with TEAM-compatible confirmed-email

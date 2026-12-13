@@ -69,7 +69,7 @@ const articles = [
   {
     topic: 'Using FitPulse',
     question: 'Where is my membership QR code?',
-    answer: 'Open My QR on desktop, or use My QR in the mobile navigation. Your account’s membership details and attendance history are available from your member pages.',
+    answer: 'Open My QR on desktop, or use My QR in the mobile navigation. This QR stays the same while your membership is active; keep it private.',
     member: true
   }
 ]

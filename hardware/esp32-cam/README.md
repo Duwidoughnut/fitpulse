@@ -63,7 +63,7 @@ The scanner API authenticates X-Scanner-Key and delegates the request to the exi
 | Network/TLS error, HTTP 408 or 429, or HTTP 5xx | Retry with backoff and the same request ID |
 | No Wi-Fi or trusted time | Keep the scan pending; never grant access |
 
-Member QR codes are short-lived and single-use. A copied code can still be used first by someone else before it expires; a QR code proves possession of the member token, not the person's identity. Staff should compare the person with their account photo or use another identity check when required.
+A member receives one stable QR for the current membership period. It can be scanned on later visits without refreshing; membership status and expiry are checked by the server every time. The device suppresses repeat detections until it sees no QR for 2 seconds, and the server applies its attendance cooldown. A copied code can be used by someone else until the membership ends, so members should keep it private and staff should compare the person with their account photo when required.
 
 ## PC fallback
 

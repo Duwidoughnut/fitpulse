@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { Membership } from '../models/Membership.js'
 
@@ -35,18 +35,38 @@ export class AttendanceService {
       throw new AttendanceError(code, 'An active membership is required. Please contact the front desk.')
     }
 
-    const issuedAt = Math.floor(now / 1000)
     const membershipStart = Date.parse(member.membershipStart || member.joined)
     const membershipEnd = Date.parse(member.membershipEnd)
-    // A newly issued pass remains valid through the membership's own expiry.
-    // The database and scan path still enforce membership state and one-use redemption.
+    const issuedAt = Math.floor(membershipStart / 1000)
     const expiresAt = Math.floor(membershipEnd / 1000)
-    if (expiresAt <= issuedAt) {
-      throw new AttendanceError('MEMBERSHIP_EXPIRED', 'Your membership has expired. Please renew it before generating a QR code.')
+    if (expiresAt <= Math.floor(now / 1000)) {
+      throw new AttendanceError('MEMBERSHIP_EXPIRED', 'Your membership has expired. Please renew it before requesting a QR code.')
     }
 
-    const jti = randomUUID()
-    const token = randomBytes(16).toString('base64url')
+    // The same member, membership dates, and account version always produce the same pass.
+    // The server still checks the current membership state at every scan.
+    const authVersion = member.authVersion ?? 0
+    const identity = [member.id, membershipStart, membershipEnd, authVersion].join('\n')
+    const token = createHmac('sha256', this.qrSecret)
+      .update('fitpulse-member-qr-v1\0')
+      .update(identity)
+      .digest()
+      .subarray(0, 16)
+      .toString('base64url')
+
+    const idBytes = createHmac('sha256', this.qrSecret)
+      .update('fitpulse-member-qr-id-v1\0')
+      .update(identity)
+      .digest()
+      .subarray(0, 16)
+    idBytes[6] = (idBytes[6] & 0x0f) | 0x40
+    idBytes[8] = (idBytes[8] & 0x3f) | 0x80
+    const hex = idBytes.toString('hex')
+    const jti = [
+      hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16),
+      hex.slice(16, 20), hex.slice(20, 32)
+    ].join('-')
+
     const claims = {
       sub: member.id,
       jti,
@@ -54,11 +74,10 @@ export class AttendanceService {
       exp: expiresAt,
       ms: membershipStart,
       me: membershipEnd,
-      av: member.authVersion ?? 0
+      av: authVersion
     }
     return { token, claims, expiresAt: expiresAt * 1000 }
   }
-
   isOpaqueQr(token) {
     return typeof token === 'string' && opaqueQrPattern.test(token)
   }
@@ -85,7 +104,7 @@ export class AttendanceService {
   }
 
   invalidQr(outcome = 'invalid') {
-    const error = new AttendanceError('QR_INVALID_OR_EXPIRED', 'Refresh the member QR code and scan again.')
+    const error = new AttendanceError('QR_INVALID_OR_EXPIRED', 'The membership QR could not be verified. Confirm the membership is active or contact the front desk.')
     error.scanOutcome = outcome
     throw error
   }
@@ -136,7 +155,7 @@ export class AttendanceService {
     } catch (cause) {
       if (cause instanceof AttendanceError) throw cause
       // Keep the public response stable while recording the verified expiry separately.
-      const error = new AttendanceError('QR_INVALID_OR_EXPIRED', 'Refresh the member QR code and scan again.')
+      const error = new AttendanceError('QR_INVALID_OR_EXPIRED', 'The membership QR could not be verified. Confirm the membership is active or contact the front desk.')
       error.scanOutcome = cause.name === 'TokenExpiredError' ? 'expired' : 'invalid'
       throw error
     }
@@ -162,7 +181,7 @@ export class AttendanceService {
     ) {
       throw new AttendanceError(
         'QR_INVALID_OR_EXPIRED',
-        'The membership changed. Refresh the member QR and scan again.'
+        'The membership details changed. Sign in again or contact the front desk.'
       )
     }
 
@@ -189,13 +208,13 @@ export class AttendanceService {
     }
 
     if (result.result_code === 'QR_INVALID_OR_EXPIRED') {
-      const error = new AttendanceError('QR_INVALID_OR_EXPIRED', 'Refresh the member QR code and scan again.')
+      const error = new AttendanceError('QR_INVALID_OR_EXPIRED', 'The membership QR could not be verified. Confirm the membership is active or contact the front desk.')
       error.scanOutcome = expiresAt <= Date.now() ? 'expired' : 'invalid'
       throw error
     }
 
     if (result.result_code === 'QR_ALREADY_USED') {
-      throw new AttendanceError('QR_ALREADY_USED', 'This pass was already scanned. Refresh the member QR code.', 409)
+      throw new AttendanceError('QR_ALREADY_USED', 'This QR pass was rejected. Confirm the membership is active or contact the front desk.', 409)
     }
 
     if (result.result_code === 'CHECK_IN_COOLDOWN') {

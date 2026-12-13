@@ -1,30 +1,36 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getMemberQr } from '../utils/memberQr'
-import { pulsyTitles } from '../../shared/pulsyEvents'
-import LoadingButton from './LoadingButton'
 
-export default function MemberQr({ member, latestEvent }) {
+export default function MemberQr({ member }) {
   const { token } = useAuth()
   const [qr, setQr] = useState(null)
   const [pending, setPending] = useState(true)
   const [error, setError] = useState('')
-  const [refreshCount, setRefreshCount] = useState(0)
-  const lastEventId = useRef(latestEvent?.id)
 
   useEffect(() => {
     const controller = new AbortController()
-    let timer
+    let expiryTimer
 
     async function loadCode() {
       setQr(null)
       setError('')
       setPending(true)
       try {
-        const next = await getMemberQr(token, controller.signal)
-        if (controller.signal.aborted) return
-        setQr(next)
-        timer = window.setTimeout(loadCode, Math.max(0, next.expiresAt - Date.now()))
+        const current = await getMemberQr(token, controller.signal)
+        if (!controller.signal.aborted) {
+          setQr(current)
+          const clearAtExpiry = () => {
+            const remaining = current.expiresAt - Date.now()
+            if (remaining <= 0) {
+              setQr(null)
+              setError('Your membership QR has expired. Renew your membership or contact the front desk.')
+              return
+            }
+            expiryTimer = window.setTimeout(clearAtExpiry, Math.min(remaining, 60000))
+          }
+          clearAtExpiry()
+        }
       } catch (cause) {
         if (!controller.signal.aborted) setError(cause.message)
       } finally {
@@ -35,29 +41,9 @@ export default function MemberQr({ member, latestEvent }) {
     loadCode()
     return () => {
       controller.abort()
-      window.clearTimeout(timer)
+      window.clearTimeout(expiryTimer)
     }
-  }, [token, member?.id, member?.membershipStart, member?.membershipEnd, member?.status, refreshCount])
-
-  const refresh = () => {
-    setPending(true)
-    setRefreshCount((count) => count + 1)
-  }
-  const refreshButton = (
-    <LoadingButton className="btn" type="button" loading={pending} onClick={refresh}>
-      Refresh QR code
-    </LoadingButton>
-  )
-
-  useEffect(() => {
-    if (
-      latestEvent?.id &&
-      lastEventId.current &&
-      latestEvent.id !== lastEventId.current &&
-      latestEvent.title === pulsyTitles.qrCheckIn
-    ) refresh()
-    lastEventId.current = latestEvent?.id
-  }, [latestEvent?.id, latestEvent?.title])
+  }, [token, member?.id, member?.membershipStart, member?.membershipEnd, member?.status])
 
   return (
     <div className="member-qr-content">
@@ -76,16 +62,18 @@ export default function MemberQr({ member, latestEvent }) {
               alt="Your FitPulse membership QR code"
             />
             <p className="member-qr-card-expiry">
-              Single use. Expires with your membership and refreshes after check-in.
+              Keep this QR for your membership. Check-in eligibility is verified each time you scan it.
             </p>
-            {refreshButton}
           </div>
         </section>
       ) : (
         pending && <p role="status">Loading your member QR code...</p>
       )}
-      {error && <p className="photo-error" role="alert">{error}</p>}
-      {!qr && refreshButton}
+      {error && (
+        <p className="photo-error" role="alert">
+          {error} Reload the page or contact the front desk if your membership is active.
+        </p>
+      )}
       <p className="member-caption">Show this code at the front desk to check in.</p>
     </div>
   )

@@ -9,7 +9,7 @@
 | Automatic expiry reminders | The running API checks hourly and emails members once before expiry and once after expiry, using Gym Preferences and a private Supabase delivery log.         |
 | Password recovery          | Verified one-use recovery links let account owners choose and confirm a new password. Old FitPulse sessions are invalidated.                                   |
 | QR pass download           | Members can save a branded PNG of their existing QR. The pass shows status and exact Manila expiry; downloading does not issue a new QR or extend access.      |
-| Membership-bound QR        | Weekly is ₱200 for 7 days. Other plans use their own duration. The entrance API rejects expired, inactive, suspended, and password-change-pending memberships. |
+| Membership-bound QR        | One stable member QR works until membership expiry without member refresh. The API rechecks active status, membership dates, and attendance cooldown on each scan. |
 | Scanner check-ins          | New attendance is recorded by the authenticated entrance scanner. Admin and staff can review history and correct existing records through Reports.            |
 | Clearer record tables      | One member search, sortable headers, row-count controls, readable status labels, icon view actions, and mobile card layouts simplify record review.            |
 | Report category cleanup    | Administrators can clear the selected history category after typed confirmation. Renewal cleanup preserves initial payments, member accounts, and plan dates. |
