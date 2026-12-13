@@ -6,7 +6,7 @@
 #define WIFI_PASSWORD "REPLACE_WITH_WIFI_PASSWORD"
 
 // The deployed API endpoint. Keep HTTPS enabled.
-#define API_URL "https://semproj-group-9.onrender.com/api/scanner/check-in"
+#define API_URL ""
 
 // Must match SCANNER_API_KEY on the server and be at least 32 random characters.
 #define SCANNER_KEY "REPLACE_WITH_RANDOM_32_CHARACTER_OR_LONGER_KEY"
