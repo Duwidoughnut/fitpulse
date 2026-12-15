@@ -53,12 +53,12 @@ export function scannerRoutes({ loadAccount, authenticate, requireRole, rateLimi
     try {
       const { token: qrToken, claims, expiresAt } = attendanceService.issueQr(member)
       const image = await QRCode.toDataURL(qrToken, {
-        errorCorrectionLevel: 'L',
+        errorCorrectionLevel: 'M',
         margin: 4,
-        // Render a large, crisp image while the short payload keeps its QR modules sparse.
-        width: 800,
+        // The opaque 22-character pass stays compact; M adds error recovery without making it denser.
+        width: 1000,
         color: {
-          dark: '#003049FF',
+          dark: '#000000FF',
           light: '#FFFFFFFF'
         }
       })

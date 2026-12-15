@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getMemberQr } from '../utils/memberQr'
+import { downloadMemberQrCard } from '../utils/memberQrDownload'
 
 export default function MemberQr({ member }) {
   const { token } = useAuth()
   const [qr, setQr] = useState(null)
   const [pending, setPending] = useState(true)
   const [error, setError] = useState('')
+  const [downloadError, setDownloadError] = useState('')
+  const [qrImageReady, setQrImageReady] = useState(false)
+  const qrImageRef = useRef(null)
+  const scanDialogRef = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -14,6 +19,7 @@ export default function MemberQr({ member }) {
 
     async function loadCode() {
       setQr(null)
+      setQrImageReady(false)
       setError('')
       setPending(true)
       try {
@@ -45,6 +51,20 @@ export default function MemberQr({ member }) {
     }
   }, [token, member?.id, member?.membershipStart, member?.membershipEnd, member?.status])
 
+  function downloadPass() {
+    if (!qr || !qrImageReady || !qrImageRef.current) return
+    setDownloadError('')
+    try {
+      downloadMemberQrCard({
+        qrImage: qrImageRef.current,
+        memberName: member?.name || 'FitPulse member',
+        expiresAt: qr.expiresAt
+      })
+    } catch {
+      setDownloadError('Could not create the membership pass image. Please try again.')
+    }
+  }
+
   return (
     <div className="member-qr-content">
       {qr ? (
@@ -57,18 +77,29 @@ export default function MemberQr({ member }) {
             <span className="member-qr-card-tag">MEMBER CHECK-IN PASS</span>
             <strong className="member-qr-card-name">{member?.name || 'FitPulse member'}</strong>
             <img
+              ref={qrImageRef}
               className="member-qr-image"
               src={qr.image}
               alt="Your FitPulse membership QR code"
+              onLoad={() => setQrImageReady(true)}
+              onError={() => setQrImageReady(false)}
             />
-            <a
-              className="btn"
-              href={qr.image}
-              download="fitpulse-membership-qr.png"
-              aria-label="Download your FitPulse membership QR code as a PNG"
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={() => scanDialogRef.current?.showModal()}
             >
-              Download QR image
-            </a>
+              Show larger QR for scanning
+            </button>
+            <button
+              className="btn"
+              type="button"
+              onClick={downloadPass}
+              disabled={!qrImageReady}
+              aria-label="Download your full FitPulse membership pass as a PNG"
+            >
+              Download QR code
+            </button>
             <p className="member-qr-card-expiry">
               Keep this QR for your membership. Check-in eligibility is verified each time you scan it.
             </p>
@@ -81,6 +112,31 @@ export default function MemberQr({ member }) {
         <p className="photo-error" role="alert">
           {error} Reload the page or contact the front desk if your membership is active.
         </p>
+      )}
+      {downloadError && <p className="photo-error" role="alert">{downloadError}</p>}
+      {qr && (
+        <dialog
+          ref={scanDialogRef}
+          className="member-qr-scan-dialog"
+          aria-label="Enlarged membership QR code"
+        >
+          <button
+            className="btn ghost member-qr-scan-close"
+            type="button"
+            autoFocus
+            onClick={() => scanDialogRef.current?.close()}
+          >
+            Close
+          </button>
+          <p className="member-qr-scan-caption">
+            Hold this screen steady and keep the whole QR visible to the scanner.
+          </p>
+          <img
+            className="member-qr-scan-image"
+            src={qr.image}
+            alt="Enlarged FitPulse membership QR code"
+          />
+        </dialog>
       )}
       <p className="member-caption">Show this code at the front desk to check in.</p>
     </div>
