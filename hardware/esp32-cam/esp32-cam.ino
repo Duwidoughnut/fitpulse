@@ -24,7 +24,8 @@ static constexpr uint32_t RETRY_MAX_MS = 30000;
 static constexpr uint32_t QR_REARM_MS = 2000;
 static constexpr time_t MIN_VALID_TIME = 1700000000;
 
-ESP32QRCodeReader qrReader(CAMERA_MODEL_AI_THINKER, FRAMESIZE_QVGA);
+// VGA provides twice the pixels per dimension as QVGA, helping the decoder resolve small QR modules.
+ESP32QRCodeReader qrReader(CAMERA_MODEL_AI_THINKER, FRAMESIZE_VGA);
 QRCodeData qrData = {};
 
 struct PendingScan {
