@@ -286,8 +286,17 @@ void setup() {
     stopWithError("API_URL must use HTTPS. Plain HTTP is not allowed.");
   }
 
-  qrReader.setup();
-  Serial.println("QR reader setup finished.");
+  const QRCodeReaderSetupErr cameraSetup = qrReader.setup();
+  if (cameraSetup == SETUP_NO_PSRAM_ERROR) {
+    stopWithError("QR camera setup failed: PSRAM is unavailable. Check board PSRAM settings.");
+  }
+  if (cameraSetup == SETUP_CAMERA_INIT_ERROR) {
+    stopWithError("QR camera setup failed: camera initialization error. Check camera ribbon and AI Thinker pin configuration.");
+  }
+  if (cameraSetup != SETUP_OK) {
+    stopWithError("QR camera setup failed with an unknown error.");
+  }
+  Serial.println("QR camera initialized successfully at VGA (640x480).");
   qrReader.beginOnCore(1);
 
   WiFi.mode(WIFI_STA);
