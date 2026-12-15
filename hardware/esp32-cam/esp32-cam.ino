@@ -3,6 +3,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ESP32QRCodeReader.h>
+#include "esp_camera.h"
 #include <esp_system.h>
 #include <time.h>
 #include <ctype.h>
@@ -60,6 +61,25 @@ bool clockIsReady() {
 void stopWithError(const char *message) {
   Serial.println(message);
   while (true) delay(1000);
+}
+
+void configureCameraForQrDecoding() {
+  sensor_t *sensor = esp_camera_sensor_get();
+  if (sensor == nullptr) {
+    stopWithError("QR camera setup failed: camera sensor is unavailable.");
+  }
+
+  Serial.printf("Camera sensor PID: 0x%04X.\n", sensor->id.PID);
+
+  // OV3660 modules can deliver a mirrored frame. Quirc may find the QR
+  // finder patterns but cannot decode the mirrored data modules.
+  if (sensor->id.PID == OV3660_PID) {
+    if (sensor->set_vflip == nullptr || sensor->set_hmirror == nullptr ||
+        sensor->set_vflip(sensor, 1) != 0 || sensor->set_hmirror(sensor, 0) != 0) {
+      stopWithError("QR camera setup failed: could not correct OV3660 orientation.");
+    }
+    Serial.println("OV3660 orientation corrected for QR decoding (vertical flip on, horizontal mirror off).");
+  }
 }
 
 void appendJsonString(String &output, const uint8_t *bytes, size_t length) {
@@ -296,6 +316,7 @@ void setup() {
   if (cameraSetup != SETUP_OK) {
     stopWithError("QR camera setup failed with an unknown error.");
   }
+  configureCameraForQrDecoding();
   Serial.println("QR camera initialized successfully at VGA (640x480).");
   qrReader.beginOnCore(1);
 
