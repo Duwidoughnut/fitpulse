@@ -318,6 +318,8 @@ void setup() {
   }
   configureCameraForQrDecoding();
   Serial.println("QR camera initialized successfully at VGA (640x480).");
+  qrReader.setDebug(true);
+  Serial.println("QR decoder diagnostics enabled; payload output is redacted.");
   qrReader.beginOnCore(1);
 
   WiFi.mode(WIFI_STA);
