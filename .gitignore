@@ -16,3 +16,5 @@ data.json
 supabase/.temp/
 # Downloaded, licensed OpenCV face models (see server/biometrics/README.md)
 server/biometrics/models/*.onnx
+# Generated Graphify graph, cache, and session memory
+graphify-out/

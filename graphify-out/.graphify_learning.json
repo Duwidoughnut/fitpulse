@@ -1,6 +1,54 @@
 {
-  "generated_at": "2026-12-15T22:45:06.843118+00:00",
+  "generated_at": "2026-12-16T23:53:03.046232+00:00",
   "nodes": {
+    "ref_express": {
+      "code_fingerprint": "bef12fb849759b4af1ac0a3c0ae21198b0e19d256947fc082fbd13d943522f77",
+      "label": "express",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        }
+      ],
+      "score": 0.995846389,
+      "source_file": "package.json",
+      "status": "tentative",
+      "uses": 1
+    },
+    "ref_react": {
+      "code_fingerprint": "bef12fb849759b4af1ac0a3c0ae21198b0e19d256947fc082fbd13d943522f77",
+      "label": "react",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        }
+      ],
+      "score": 0.995846389,
+      "source_file": "package.json",
+      "status": "tentative",
+      "uses": 1
+    },
+    "ref_vite": {
+      "code_fingerprint": "bef12fb849759b4af1ac0a3c0ae21198b0e19d256947fc082fbd13d943522f77",
+      "label": "vite",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        }
+      ],
+      "score": 0.995846389,
+      "source_file": "package.json",
+      "status": "tentative",
+      "uses": 1
+    },
     "scripts_check_email": {
       "code_fingerprint": "fc813e94a21439ab1b7044f0357da1a095da73f69d0dd340812b924c68d0ff00",
       "label": "check-email.mjs",
@@ -12,10 +60,47 @@
           "q": "what is the way to fix the email integration"
         }
       ],
-      "score": 0.869481101,
+      "score": 0.848696499,
       "source_file": "scripts/check-email.mjs",
       "status": "tentative",
       "uses": 1
+    },
+    "scripts_inspect_supabase_database": {
+      "code_fingerprint": "9a5710736aa6f6d4be03eadb1339dfd7389968bda706c79c22b67f2eb0d01b72",
+      "label": "database",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        }
+      ],
+      "score": 0.995846389,
+      "source_file": "scripts/inspect-supabase.mjs",
+      "status": "tentative",
+      "uses": 1
+    },
+    "scripts_migrate_json_data_attendance": {
+      "code_fingerprint": "e7c879b545f1fba3858c3550c0e0486ce926c02c257c3fd339df39e32133a406",
+      "label": "attendance",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        },
+        {
+          "date": "2026-12-16T18:58:27.101173+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 1.991130679,
+      "source_file": "scripts/migrate-json-data.mjs",
+      "status": "preferred",
+      "uses": 2
     },
     "server_biometrics_verify_best_face": {
       "code_fingerprint": "d0270b551a4335528d3284eb3ab136c6adc06c715e3e57227f124fbaca271888",
@@ -28,7 +113,7 @@
           "q": "find and tell me what is the condition on face recognition validation. I forgot it"
         }
       ],
-      "score": 0.899432653,
+      "score": 0.877932072,
       "source_file": "server/biometrics/verify.py",
       "status": "tentative",
       "uses": 1
@@ -44,7 +129,7 @@
           "q": "find and tell me what is the condition on face recognition validation. I forgot it"
         }
       ],
-      "score": 0.899432653,
+      "score": 0.877932072,
       "source_file": "server/biometrics/verify.py",
       "status": "tentative",
       "uses": 1
@@ -60,16 +145,52 @@
           "q": "find and tell me what is the condition on face recognition validation. I forgot it"
         }
       ],
-      "score": 0.899432653,
+      "score": 0.877932072,
       "source_file": "server/biometrics/verify.py",
       "status": "tentative",
       "uses": 1
     },
+    "server_models_membership_membership": {
+      "code_fingerprint": "c3997d554ba247f9632c36965f41428f25c56dc206c9673d36b104774dbbc4ff",
+      "label": "Membership",
+      "last": "2026-12-16T23:16:02.718465+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        },
+        {
+          "date": "2026-12-16T18:58:27.101173+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 2.9905371,
+      "source_file": "server/models/Membership.js",
+      "status": "preferred",
+      "uses": 3
+    },
     "server_repositories_attendancerepository_attendancerepository": {
       "code_fingerprint": "5faaf3dfabf84d3051a399bba2f32f78528c9bdc2d4c1893c3ac4a48555f2d38",
       "label": "AttendanceRepository",
-      "last": "2026-12-15T16:11:11.190379+00:00",
+      "last": "2026-12-16T23:16:02.718465+00:00",
       "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
+        {
+          "date": "2026-12-15T22:47:43.937976+00:00",
+          "outcome": "useful",
+          "q": "Wes - Demo nung pano nagwowork qr, san napaprocess; give me scripts, my part is implementation and demonstration"
+        },
         {
           "date": "2026-12-15T16:11:11.190379+00:00",
           "outcome": "useful",
@@ -81,8 +202,82 @@
           "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
         }
       ],
-      "score": 1.98225751,
+      "score": 3.910415252,
       "source_file": "server/repositories/AttendanceRepository.js",
+      "status": "preferred",
+      "uses": 4
+    },
+    "server_repositories_memberregistrationrepository": {
+      "code_fingerprint": "0491679396e0576af6012a63ea59b867c47d5f4cf3413dcb311e21cb386cc32f",
+      "label": "MemberRegistrationRepository.js",
+      "last": "2026-12-16T23:36:12.879291+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:36:12.879291+00:00",
+          "outcome": "useful",
+          "q": "Can Create Member drop government ID and face enrollment without breaking other backend functions?"
+        },
+        {
+          "date": "2026-12-16T19:11:25.056851+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 1.99522127,
+      "source_file": "server/repositories/MemberRegistrationRepository.js",
+      "status": "preferred",
+      "uses": 2
+    },
+    "server_routes_accounts": {
+      "code_fingerprint": "58913211a0d58bab775981c5308d9fa160d6bb3578017d0b194c6b33629643ec",
+      "label": "accounts.js",
+      "last": "2026-12-16T18:58:27.101173+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T18:58:27.101173+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 0.99528429,
+      "source_file": "server/routes/accounts.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_routes_equipmentroutes_registerequipmentroutes": {
+      "code_fingerprint": "8d936a9a7611c7e7a369739ab4956677198631bbbb63babe3c2714ebcedcaef4",
+      "label": "registerEquipmentRoutes()",
+      "last": "2026-12-16T23:16:02.718465+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        }
+      ],
+      "score": 0.999406421,
+      "source_file": "server/routes/equipmentRoutes.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_routes_identityverification": {
+      "code_fingerprint": "9780d1797e70d7f335283f2add495171315f457fb6fcaff9dfef94c730da7b7c",
+      "label": "identityVerification.js",
+      "last": "2026-12-16T23:36:12.879291+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:36:12.879291+00:00",
+          "outcome": "useful",
+          "q": "Can Create Member drop government ID and face enrollment without breaking other backend functions?"
+        },
+        {
+          "date": "2026-12-16T19:11:25.056851+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 1.99522127,
+      "source_file": "server/routes/identityVerification.js",
       "status": "preferred",
       "uses": 2
     },
@@ -97,7 +292,7 @@
           "q": "Change FitPulse to optional face login without periodic face verification"
         }
       ],
-      "score": 0.899791857,
+      "score": 0.878282689,
       "source_file": "server/routes/identityVerification.js",
       "status": "tentative",
       "uses": 1
@@ -105,16 +300,42 @@
     "server_routes_memberregistration": {
       "code_fingerprint": "c39a43fb4b39235f7a0efe3d41c4d82829275d47816bd70d682b392857442a59",
       "label": "memberRegistration.js",
-      "last": "2026-12-12T06:31:26.479370+00:00",
+      "last": "2026-12-16T23:36:12.879291+00:00",
       "provenance": [
+        {
+          "date": "2026-12-16T23:36:12.879291+00:00",
+          "outcome": "useful",
+          "q": "Can Create Member drop government ID and face enrollment without breaking other backend functions?"
+        },
+        {
+          "date": "2026-12-16T19:11:25.056851+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        },
         {
           "date": "2026-12-12T06:31:26.479370+00:00",
           "outcome": "useful",
           "q": "Verify admin forgot-password email and automatic new-member credential emails, fixing failures if needed."
         }
       ],
-      "score": 0.918569814,
+      "score": 2.891833036,
       "source_file": "server/routes/memberRegistration.js",
+      "status": "preferred",
+      "uses": 3
+    },
+    "server_routes_passwordlogin": {
+      "code_fingerprint": "296e20c94ad50c2a0daf7b1466241f6a4d89fc4d1f98c03d2dc5ce275a9052dd",
+      "label": "passwordLogin.js",
+      "last": "2026-12-16T23:36:12.879291+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:36:12.879291+00:00",
+          "outcome": "useful",
+          "q": "Can Create Member drop government ID and face enrollment without breaking other backend functions?"
+        }
+      ],
+      "score": 0.9997299,
+      "source_file": "server/routes/passwordLogin.js",
       "status": "tentative",
       "uses": 1
     },
@@ -139,32 +360,126 @@
           "q": "Locate password reset timing and failed-login lockout logic"
         }
       ],
-      "score": 2.690787099,
+      "score": 2.626464899,
       "source_file": "server/routes/passwordLogin.js",
+      "status": "preferred",
+      "uses": 3
+    },
+    "server_routes_reports_reportroutes": {
+      "code_fingerprint": "4c56f7e5c71f855e89e5ebc1a5ff05199fd737136ec4927faa07b25f668214c9",
+      "label": "reportRoutes()",
+      "last": "2026-12-16T23:16:02.718465+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        }
+      ],
+      "score": 0.999406421,
+      "source_file": "server/routes/reports.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_routes_scanner": {
+      "code_fingerprint": "e2c9e40430daf631e8f50f6f5923be677ee79ece8f45decb4e530f61114ba4f8",
+      "label": "scanner.js",
+      "last": "2026-12-16T23:16:02.718465+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        },
+        {
+          "date": "2026-12-16T18:58:27.101173+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 2.9905371,
+      "source_file": "server/routes/scanner.js",
       "status": "preferred",
       "uses": 3
     },
     "server_routes_scanner_scannerroutes": {
       "code_fingerprint": "e2c9e40430daf631e8f50f6f5923be677ee79ece8f45decb4e530f61114ba4f8",
       "label": "scannerRoutes()",
-      "last": "2026-12-15T10:47:53.866274+00:00",
+      "last": "2026-12-16T23:16:02.718465+00:00",
       "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        },
         {
           "date": "2026-12-15T10:47:53.866274+00:00",
           "outcome": "useful",
           "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
         }
       ],
-      "score": 0.988558173,
+      "score": 2.960179891,
       "source_file": "server/routes/scanner.js",
+      "status": "preferred",
+      "uses": 3
+    },
+    "server_services_attendanceservice": {
+      "code_fingerprint": "db6e1899aa5cc4143c8a95c9cd96102cd37e4c7f84e10230b9f641dd0b4788f3",
+      "label": "AttendanceService.js",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        }
+      ],
+      "score": 0.995846389,
+      "source_file": "server/services/AttendanceService.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_services_attendanceworkflow": {
+      "code_fingerprint": "9f39b2ca5d6cc50224565800a32548713aee5ff9d713f8f02b4297e7281b08e3",
+      "label": "AttendanceWorkflow.js",
+      "last": "2026-12-16T19:33:38.413005+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:33:38.413005+00:00",
+          "outcome": "useful",
+          "q": "let's skip that for now. [$graphify](C:\\Users\\Admin\\\\.codex\\skills\\graphify\\SKILL.md), add this into gitignore\n\nWhat is benefit or significance of using and choosing both render and vercel for our system deployment?\nWhat are the main features and functions of the system and how they work? how are they processed?\nHow secure is our system? What are the current flaws in the system?\nWhat are the different tech stacks used for our system?\n\nGive me a script for the deployed system demonstration"
+        }
+      ],
+      "score": 0.995846389,
+      "source_file": "server/services/AttendanceWorkflow.js",
       "status": "tentative",
       "uses": 1
     },
     "server_services_attendanceworkflow_attendanceworkflow": {
       "code_fingerprint": "9f39b2ca5d6cc50224565800a32548713aee5ff9d713f8f02b4297e7281b08e3",
       "label": "AttendanceWorkflow",
-      "last": "2026-12-15T16:11:11.190379+00:00",
+      "last": "2026-12-16T23:16:02.718465+00:00",
       "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
+        {
+          "date": "2026-12-15T22:47:43.937976+00:00",
+          "outcome": "useful",
+          "q": "Wes - Demo nung pano nagwowork qr, san napaprocess; give me scripts, my part is implementation and demonstration"
+        },
         {
           "date": "2026-12-15T16:11:11.190379+00:00",
           "outcome": "useful",
@@ -176,10 +491,10 @@
           "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
         }
       ],
-      "score": 1.98225751,
+      "score": 3.910415252,
       "source_file": "server/services/AttendanceWorkflow.js",
       "status": "preferred",
-      "uses": 2
+      "uses": 4
     },
     "server_services_biometricengine_verifybiometric": {
       "code_fingerprint": "0d82656a572529e9afeaae374d13c9eb42536e10bee775c2dba19ccd6ae3aec4",
@@ -192,7 +507,7 @@
           "q": "Biometric Python service is unavailable in membership login"
         }
       ],
-      "score": 0.742000066,
+      "score": 0.724262848,
       "source_file": "server/services/biometricEngine.js",
       "status": "tentative",
       "uses": 1
@@ -208,7 +523,7 @@
           "q": "Verify admin forgot-password email and automatic new-member credential emails, fixing failures if needed."
         }
       ],
-      "score": 0.918569814,
+      "score": 0.896611766,
       "source_file": "server/services/emailDelivery.js",
       "status": "tentative",
       "uses": 1
@@ -224,7 +539,7 @@
           "q": "what is the way to fix the email integration"
         }
       ],
-      "score": 0.869481101,
+      "score": 0.848696499,
       "source_file": "server/services/emailDelivery.js",
       "status": "tentative",
       "uses": 1
@@ -245,10 +560,79 @@
           "q": "Locate password reset timing and failed-login lockout logic"
         }
       ],
-      "score": 1.810132402,
+      "score": 1.766861904,
       "source_file": "server/services/emailTemplates.js",
       "status": "preferred",
       "uses": 2
+    },
+    "server_services_identityproof": {
+      "code_fingerprint": "5b1c8ba85fb78e466a0f631e4a40cfd963bbb158ea03832787c88e3a7a44bcf7",
+      "label": "identityProof.js",
+      "last": "2026-12-16T23:36:12.879291+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:36:12.879291+00:00",
+          "outcome": "useful",
+          "q": "Can Create Member drop government ID and face enrollment without breaking other backend functions?"
+        },
+        {
+          "date": "2026-12-16T19:11:25.056851+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 1.99522127,
+      "source_file": "server/services/identityProof.js",
+      "status": "preferred",
+      "uses": 2
+    },
+    "server_services_memberregistrationworkflow": {
+      "code_fingerprint": "f04bc1733c7479de22543b6aa93cfa108f967e92c32037f06f22501fbf1f3838",
+      "label": "MemberRegistrationWorkflow.js",
+      "last": "2026-12-16T23:36:12.879291+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:36:12.879291+00:00",
+          "outcome": "useful",
+          "q": "Can Create Member drop government ID and face enrollment without breaking other backend functions?"
+        }
+      ],
+      "score": 0.9997299,
+      "source_file": "server/services/MemberRegistrationWorkflow.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_services_paymentservice_paymentservice": {
+      "code_fingerprint": "96b577572d603eef7005ea684185cdc3577837172796920106b5d69b19014f68",
+      "label": "PaymentService",
+      "last": "2026-12-16T23:16:02.718465+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        }
+      ],
+      "score": 0.999406421,
+      "source_file": "server/services/PaymentService.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_auth_authcontext": {
+      "code_fingerprint": "af6e08fd01315f697f12cf8fa670a68ba25c4b964820c199924bca1009c39f25",
+      "label": "AuthContext.jsx",
+      "last": "2026-12-16T18:58:27.101173+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T18:58:27.101173+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 0.99528429,
+      "source_file": "src/auth/AuthContext.jsx",
+      "status": "tentative",
+      "uses": 1
     },
     "src_components_dashboardshell_dashboardshell": {
       "code_fingerprint": "d4d6248a0eb93fc0c1e684a8fb6906be4590b6992eda990c493e983ece5328ba",
@@ -261,7 +645,7 @@
           "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
         }
       ],
-      "score": 0.918148775,
+      "score": 0.896200792,
       "source_file": "src/components/DashboardShell.jsx",
       "status": "tentative",
       "uses": 1
@@ -277,8 +661,24 @@
           "q": "Change FitPulse to optional face login without periodic face verification"
         }
       ],
-      "score": 0.899791857,
+      "score": 0.878282689,
       "source_file": "src/components/FacialLoginChallenge.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_identitycamera": {
+      "code_fingerprint": "d65d9a4469833a3a313616990d3fd63cdc2f0d18c2cf74c49476bd4ad095ad25",
+      "label": "IdentityCamera.jsx",
+      "last": "2026-12-16T19:11:25.056851+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-16T19:11:25.056851+00:00",
+          "outcome": "useful",
+          "q": "does removing the all id related will break the system?"
+        }
+      ],
+      "score": 0.99549137,
+      "source_file": "src/components/IdentityCamera.jsx",
       "status": "tentative",
       "uses": 1
     },
@@ -293,7 +693,7 @@
           "q": "Change FitPulse to optional face login without periodic face verification"
         }
       ],
-      "score": 0.899791857,
+      "score": 0.878282689,
       "source_file": "src/components/IdentityCamera.jsx",
       "status": "tentative",
       "uses": 1
@@ -309,7 +709,7 @@
           "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
         }
       ],
-      "score": 0.918148775,
+      "score": 0.896200792,
       "source_file": "src/components/mobile/BottomNav.jsx",
       "status": "tentative",
       "uses": 1
@@ -325,7 +725,7 @@
           "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
         }
       ],
-      "score": 0.918148775,
+      "score": 0.896200792,
       "source_file": "src/components/mobile/MobileLayout.jsx",
       "status": "tentative",
       "uses": 1
@@ -333,34 +733,44 @@
     "src_components_physicalqrscanner_physicalqrscanner": {
       "code_fingerprint": "6926d803101751993c3d6f400a8b73ac5db4b3ac79e30fc44b3c8ee0b555bc25",
       "label": "PhysicalQrScanner()",
-      "last": "2026-12-15T10:47:53.866274+00:00",
+      "last": "2026-12-16T23:16:02.718465+00:00",
       "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
         {
           "date": "2026-12-15T10:47:53.866274+00:00",
           "outcome": "useful",
           "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
         }
       ],
-      "score": 0.988558173,
+      "score": 1.964333502,
       "source_file": "src/components/PhysicalQrScanner.jsx",
-      "status": "tentative",
-      "uses": 1
+      "status": "preferred",
+      "uses": 2
     },
     "src_components_webcamqrscanner_webcamqrscanner": {
       "code_fingerprint": "e707b0ee87ac9d4166b5c47aca4b5cceffaf35da660420f2820b66b5a8a6604b",
       "label": "WebcamQrScanner()",
-      "last": "2026-12-15T10:47:53.866274+00:00",
+      "last": "2026-12-16T23:16:02.718465+00:00",
       "provenance": [
+        {
+          "date": "2026-12-16T23:16:02.718465+00:00",
+          "outcome": "useful",
+          "q": "we will present it live, so give me all the scripts again in one go, make it a thorough guide"
+        },
         {
           "date": "2026-12-15T10:47:53.866274+00:00",
           "outcome": "useful",
           "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
         }
       ],
-      "score": 0.988558173,
+      "score": 1.964333502,
       "source_file": "src/components/WebcamQrScanner.jsx",
-      "status": "tentative",
-      "uses": 1
+      "status": "preferred",
+      "uses": 2
     },
     "src_pages_resetpassword": {
       "code_fingerprint": "974fc3b4793bbebf0d278609de78b00030d6677c11134aa867adcd13b1cfcc32",
@@ -373,7 +783,7 @@
           "q": "Locate password reset timing and failed-login lockout logic"
         }
       ],
-      "score": 0.891562589,
+      "score": 0.870250138,
       "source_file": "src/pages/ResetPassword.jsx",
       "status": "tentative",
       "uses": 1

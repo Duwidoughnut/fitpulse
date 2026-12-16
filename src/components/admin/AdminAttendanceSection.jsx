@@ -2,7 +2,6 @@ import DataTable from '../DataTable'
 import ProfileAvatar from '../ProfileAvatar'
 import { RecordDeleteButton } from '../RecordDeleteControls'
 import WebcamQrScanner from '../WebcamQrScanner'
-import PhysicalQrScanner from '../PhysicalQrScanner'
 
 export default function AdminAttendanceSection({ data, members, loading, pending, canDeleteHistory, setDeletion, scanQr, section, dateTime }) {
   return (
@@ -24,10 +23,7 @@ export default function AdminAttendanceSection({ data, members, loading, pending
       </div>
 
       {section === 'Attendance' && (
-        <>
-          <PhysicalQrScanner onScan={scanQr} />
-          <WebcamQrScanner onScan={scanQr} />
-        </>
+        <WebcamQrScanner onScan={scanQr} />
       )}
 
       <DataTable

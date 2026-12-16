@@ -284,7 +284,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
       // Refresh attendance records after a successful scan.
       await load()
 
-      // IMPORTANT: Return the backend result to PhysicalQrScanner.
+      // Return the backend result to the scanner UI.
       return result
 
     } catch (cause) {
@@ -293,7 +293,7 @@ export default function AdminStaffPage({ user, onSignOut, startMemberCreation = 
 
       setError(message)
 
-      // Let PhysicalQrScanner display the failure.
+      // Let the scanner UI display the failure.
       return {
         allowed: false,
         message
