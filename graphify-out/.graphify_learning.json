@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T06:23:10.770543+00:00",
+  "generated_at": "2026-12-15T22:45:06.843118+00:00",
   "nodes": {
     "scripts_check_email": {
       "code_fingerprint": "fc813e94a21439ab1b7044f0357da1a095da73f69d0dd340812b924c68d0ff00",
@@ -12,13 +12,13 @@
           "q": "what is the way to fix the email integration"
         }
       ],
-      "score": 0.946685113,
+      "score": 0.869481101,
       "source_file": "scripts/check-email.mjs",
       "status": "tentative",
       "uses": 1
     },
     "server_biometrics_verify_best_face": {
-      "code_fingerprint": "b3aaaf54e2d4be81b1ecd58ada264e8f795739d378434890c87070661974db37",
+      "code_fingerprint": "d0270b551a4335528d3284eb3ab136c6adc06c715e3e57227f124fbaca271888",
       "label": "best_face()",
       "last": "2026-12-11T08:39:16.777835+00:00",
       "provenance": [
@@ -28,13 +28,13 @@
           "q": "find and tell me what is the condition on face recognition validation. I forgot it"
         }
       ],
-      "score": 0.97929616,
+      "score": 0.899432653,
       "source_file": "server/biometrics/verify.py",
       "status": "tentative",
       "uses": 1
     },
     "server_biometrics_verify_check_motion_evidence": {
-      "code_fingerprint": "b3aaaf54e2d4be81b1ecd58ada264e8f795739d378434890c87070661974db37",
+      "code_fingerprint": "d0270b551a4335528d3284eb3ab136c6adc06c715e3e57227f124fbaca271888",
       "label": "check_motion_evidence()",
       "last": "2026-12-11T08:39:16.777835+00:00",
       "provenance": [
@@ -44,13 +44,13 @@
           "q": "find and tell me what is the condition on face recognition validation. I forgot it"
         }
       ],
-      "score": 0.97929616,
+      "score": 0.899432653,
       "source_file": "server/biometrics/verify.py",
       "status": "tentative",
       "uses": 1
     },
     "server_biometrics_verify_verify_face": {
-      "code_fingerprint": "b3aaaf54e2d4be81b1ecd58ada264e8f795739d378434890c87070661974db37",
+      "code_fingerprint": "d0270b551a4335528d3284eb3ab136c6adc06c715e3e57227f124fbaca271888",
       "label": "verify_face()",
       "last": "2026-12-11T08:39:16.777835+00:00",
       "provenance": [
@@ -60,13 +60,34 @@
           "q": "find and tell me what is the condition on face recognition validation. I forgot it"
         }
       ],
-      "score": 0.97929616,
+      "score": 0.899432653,
       "source_file": "server/biometrics/verify.py",
       "status": "tentative",
       "uses": 1
     },
+    "server_repositories_attendancerepository_attendancerepository": {
+      "code_fingerprint": "5faaf3dfabf84d3051a399bba2f32f78528c9bdc2d4c1893c3ac4a48555f2d38",
+      "label": "AttendanceRepository",
+      "last": "2026-12-15T16:11:11.190379+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-15T16:11:11.190379+00:00",
+          "outcome": "useful",
+          "q": "now set it properly so that: There is no need to keep running that command; when the sketch is uploaded, it will automatically scan no matter where device it is connected; it will be fully deployed"
+        },
+        {
+          "date": "2026-12-15T10:47:53.866274+00:00",
+          "outcome": "useful",
+          "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
+        }
+      ],
+      "score": 1.98225751,
+      "source_file": "server/repositories/AttendanceRepository.js",
+      "status": "preferred",
+      "uses": 2
+    },
     "server_routes_identityverification_identityverificationroutes": {
-      "code_fingerprint": "9d1b6900697ac3b11f2d6c2741185232cc1985bcface13d99b0100e6c885891a",
+      "code_fingerprint": "9780d1797e70d7f335283f2add495171315f457fb6fcaff9dfef94c730da7b7c",
       "label": "identityVerificationRoutes()",
       "last": "2026-12-11T09:04:09.900739+00:00",
       "provenance": [
@@ -76,13 +97,29 @@
           "q": "Change FitPulse to optional face login without periodic face verification"
         }
       ],
-      "score": 0.979687259,
+      "score": 0.899791857,
       "source_file": "server/routes/identityVerification.js",
       "status": "tentative",
       "uses": 1
     },
+    "server_routes_memberregistration": {
+      "code_fingerprint": "c39a43fb4b39235f7a0efe3d41c4d82829275d47816bd70d682b392857442a59",
+      "label": "memberRegistration.js",
+      "last": "2026-12-12T06:31:26.479370+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-12T06:31:26.479370+00:00",
+          "outcome": "useful",
+          "q": "Verify admin forgot-password email and automatic new-member credential emails, fixing failures if needed."
+        }
+      ],
+      "score": 0.918569814,
+      "source_file": "server/routes/memberRegistration.js",
+      "status": "tentative",
+      "uses": 1
+    },
     "server_routes_passwordlogin_passwordloginhandler": {
-      "code_fingerprint": "0c11b5341f20f18d39d1e11291e50251086b4612dd1245746947ba9066f3aedb",
+      "code_fingerprint": "296e20c94ad50c2a0daf7b1466241f6a4d89fc4d1f98c03d2dc5ce275a9052dd",
       "label": "passwordLoginHandler()",
       "last": "2026-12-11T09:04:09.900739+00:00",
       "provenance": [
@@ -102,13 +139,50 @@
           "q": "Locate password reset timing and failed-login lockout logic"
         }
       ],
-      "score": 2.929710706,
+      "score": 2.690787099,
       "source_file": "server/routes/passwordLogin.js",
       "status": "preferred",
       "uses": 3
     },
+    "server_routes_scanner_scannerroutes": {
+      "code_fingerprint": "e2c9e40430daf631e8f50f6f5923be677ee79ece8f45decb4e530f61114ba4f8",
+      "label": "scannerRoutes()",
+      "last": "2026-12-15T10:47:53.866274+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-15T10:47:53.866274+00:00",
+          "outcome": "useful",
+          "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
+        }
+      ],
+      "score": 0.988558173,
+      "source_file": "server/routes/scanner.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_services_attendanceworkflow_attendanceworkflow": {
+      "code_fingerprint": "9f39b2ca5d6cc50224565800a32548713aee5ff9d713f8f02b4297e7281b08e3",
+      "label": "AttendanceWorkflow",
+      "last": "2026-12-15T16:11:11.190379+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-15T16:11:11.190379+00:00",
+          "outcome": "useful",
+          "q": "now set it properly so that: There is no need to keep running that command; when the sketch is uploaded, it will automatically scan no matter where device it is connected; it will be fully deployed"
+        },
+        {
+          "date": "2026-12-15T10:47:53.866274+00:00",
+          "outcome": "useful",
+          "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
+        }
+      ],
+      "score": 1.98225751,
+      "source_file": "server/services/AttendanceWorkflow.js",
+      "status": "preferred",
+      "uses": 2
+    },
     "server_services_biometricengine_verifybiometric": {
-      "code_fingerprint": "845b14309a3fe09b4d6ac9de59d0424128bb67da851320742b0071bff5e48104",
+      "code_fingerprint": "0d82656a572529e9afeaae374d13c9eb42536e10bee775c2dba19ccd6ae3aec4",
       "label": "verifyBiometric()",
       "last": "2026-12-03T00:47:08.085488+00:00",
       "provenance": [
@@ -118,8 +192,24 @@
           "q": "Biometric Python service is unavailable in membership login"
         }
       ],
-      "score": 0.807884629,
+      "score": 0.742000066,
       "source_file": "server/services/biometricEngine.js",
+      "status": "tentative",
+      "uses": 1
+    },
+    "server_services_emaildelivery": {
+      "code_fingerprint": "f47a2c1eb7c690a1d1b7088110f6b9241f1eb3b6fb5ef45dbf05f4b6173b47c6",
+      "label": "emailDelivery.js",
+      "last": "2026-12-12T06:31:26.479370+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-12T06:31:26.479370+00:00",
+          "outcome": "useful",
+          "q": "Verify admin forgot-password email and automatic new-member credential emails, fixing failures if needed."
+        }
+      ],
+      "score": 0.918569814,
+      "source_file": "server/services/emailDelivery.js",
       "status": "tentative",
       "uses": 1
     },
@@ -134,29 +224,34 @@
           "q": "what is the way to fix the email integration"
         }
       ],
-      "score": 0.946685113,
+      "score": 0.869481101,
       "source_file": "server/services/emailDelivery.js",
       "status": "tentative",
       "uses": 1
     },
     "server_services_emailtemplates_recoveryemail": {
-      "code_fingerprint": "b9c0458be6a1ca553d982ddcda89aadec4482ff7d5ac5e538c99332e25ba272b",
+      "code_fingerprint": "85f9120b160894e3c69d228515b721f0921aebc3bbfbfac3413dfa9bb976af78",
       "label": "recoveryEmail()",
-      "last": "2026-12-10T23:31:32.340709+00:00",
+      "last": "2026-12-12T06:31:26.479370+00:00",
       "provenance": [
+        {
+          "date": "2026-12-12T06:31:26.479370+00:00",
+          "outcome": "useful",
+          "q": "Verify admin forgot-password email and automatic new-member credential emails, fixing failures if needed."
+        },
         {
           "date": "2026-12-10T23:31:32.340709+00:00",
           "outcome": "useful",
           "q": "Locate password reset timing and failed-login lockout logic"
         }
       ],
-      "score": 0.970727287,
+      "score": 1.810132402,
       "source_file": "server/services/emailTemplates.js",
-      "status": "tentative",
-      "uses": 1
+      "status": "preferred",
+      "uses": 2
     },
     "src_components_dashboardshell_dashboardshell": {
-      "code_fingerprint": "d2479d75427cd56b32e1bcacb810b24578fb2d46d206e493c63ecf5a122680a7",
+      "code_fingerprint": "d4d6248a0eb93fc0c1e684a8fb6906be4590b6992eda990c493e983ece5328ba",
       "label": "DashboardShell()",
       "last": "2026-12-12T06:02:52.053258+00:00",
       "provenance": [
@@ -166,13 +261,13 @@
           "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
         }
       ],
-      "score": 0.999674146,
+      "score": 0.918148775,
       "source_file": "src/components/DashboardShell.jsx",
       "status": "tentative",
       "uses": 1
     },
     "src_components_facialloginchallenge_facialloginchallenge": {
-      "code_fingerprint": "194bf3e813aa351e88f7002ab66461ffafcd3749c8a2f82607cd9bf37ac87a8e",
+      "code_fingerprint": "78a8a2f6bbd5cb73a8c63d31b08c190dd0d8fa850c1e5d033ef6a0b352c81c51",
       "label": "FacialLoginChallenge()",
       "last": "2026-12-11T09:04:09.900739+00:00",
       "provenance": [
@@ -182,13 +277,13 @@
           "q": "Change FitPulse to optional face login without periodic face verification"
         }
       ],
-      "score": 0.979687259,
+      "score": 0.899791857,
       "source_file": "src/components/FacialLoginChallenge.jsx",
       "status": "tentative",
       "uses": 1
     },
     "src_components_identitycamera_identitycamera": {
-      "code_fingerprint": "4df1c3e50f305b53e426ba127158d970e86156cf699b36adf6d2caacb9c7b8c0",
+      "code_fingerprint": "d65d9a4469833a3a313616990d3fd63cdc2f0d18c2cf74c49476bd4ad095ad25",
       "label": "IdentityCamera()",
       "last": "2026-12-11T09:04:09.900739+00:00",
       "provenance": [
@@ -198,13 +293,13 @@
           "q": "Change FitPulse to optional face login without periodic face verification"
         }
       ],
-      "score": 0.979687259,
+      "score": 0.899791857,
       "source_file": "src/components/IdentityCamera.jsx",
       "status": "tentative",
       "uses": 1
     },
     "src_components_mobile_bottomnav_bottomnav": {
-      "code_fingerprint": "69b2fbcbf221b9eddadcb2be59c1c0e8438bf74810984eb6cd6535806b28bcd7",
+      "code_fingerprint": "f768b0c648b66a9abfffa0e8d978b0efeaed4d0ae6394bce240a06b60dd07221",
       "label": "BottomNav()",
       "last": "2026-12-12T06:02:52.053258+00:00",
       "provenance": [
@@ -214,13 +309,13 @@
           "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
         }
       ],
-      "score": 0.999674146,
+      "score": 0.918148775,
       "source_file": "src/components/mobile/BottomNav.jsx",
       "status": "tentative",
       "uses": 1
     },
     "src_components_mobile_mobilelayout_mobilelayout": {
-      "code_fingerprint": "bbc3a492f6ad1f1622c10b04bdc52de2d1cecdc590560204b2acee974147eaec",
+      "code_fingerprint": "bb62908b5a80aec68b15e1ed0c50b26487029b91f3e9f1401ef4d78fda1f068b",
       "label": "MobileLayout()",
       "last": "2026-12-12T06:02:52.053258+00:00",
       "provenance": [
@@ -230,13 +325,45 @@
           "q": "on mobile and tablet, use a regular font label for nav bar and not bold"
         }
       ],
-      "score": 0.999674146,
+      "score": 0.918148775,
       "source_file": "src/components/mobile/MobileLayout.jsx",
       "status": "tentative",
       "uses": 1
     },
+    "src_components_physicalqrscanner_physicalqrscanner": {
+      "code_fingerprint": "6926d803101751993c3d6f400a8b73ac5db4b3ac79e30fc44b3c8ee0b555bc25",
+      "label": "PhysicalQrScanner()",
+      "last": "2026-12-15T10:47:53.866274+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-15T10:47:53.866274+00:00",
+          "outcome": "useful",
+          "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
+        }
+      ],
+      "score": 0.988558173,
+      "source_file": "src/components/PhysicalQrScanner.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
+    "src_components_webcamqrscanner_webcamqrscanner": {
+      "code_fingerprint": "e707b0ee87ac9d4166b5c47aca4b5cceffaf35da660420f2820b66b5a8a6604b",
+      "label": "WebcamQrScanner()",
+      "last": "2026-12-15T10:47:53.866274+00:00",
+      "provenance": [
+        {
+          "date": "2026-12-15T10:47:53.866274+00:00",
+          "outcome": "useful",
+          "q": "revert our system to how it was before we made the scanner a standalone. make sure to not damage any other logic or backend."
+        }
+      ],
+      "score": 0.988558173,
+      "source_file": "src/components/WebcamQrScanner.jsx",
+      "status": "tentative",
+      "uses": 1
+    },
     "src_pages_resetpassword": {
-      "code_fingerprint": "3443adc8df250f36ec9ab0e32225b75428057b286529675e65139e1f79d7df48",
+      "code_fingerprint": "974fc3b4793bbebf0d278609de78b00030d6677c11134aa867adcd13b1cfcc32",
       "label": "ResetPassword.jsx",
       "last": "2026-12-10T23:31:32.340709+00:00",
       "provenance": [
@@ -246,7 +373,7 @@
           "q": "Locate password reset timing and failed-login lockout logic"
         }
       ],
-      "score": 0.970727287,
+      "score": 0.891562589,
       "source_file": "src/pages/ResetPassword.jsx",
       "status": "tentative",
       "uses": 1

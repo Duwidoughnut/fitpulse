@@ -27,14 +27,28 @@ WebServer server(80);
 void captureJpeg() {
   camera_fb_t *fb = esp_camera_fb_get();
   if (!fb) { server.send(503, "text/plain", "Camera capture failed"); return; }
+  const size_t frameLength = fb->len;
   WiFiClient client = server.client();
   server.sendHeader("Connection", "close");
-  server.setContentLength(fb->len);
+  server.setContentLength(frameLength);
   server.send(200, "image/jpeg", "");
-  client.write(fb->buf, fb->len);
+
+  size_t sent = 0;
+  const uint32_t transferStartedAt = millis();
+  while (sent < frameLength && client.connected() && millis() - transferStartedAt < 15000) {
+    const size_t remaining = frameLength - sent;
+    const size_t chunkSize = remaining > 1024 ? 1024 : remaining;
+    const size_t written = client.write(fb->buf + sent, chunkSize);
+    if (written > 0) sent += written;
+    else delay(1);
+  }
   client.flush();
   client.stop();
   esp_camera_fb_return(fb);
+  if (sent != frameLength) {
+    Serial.printf("Camera JPEG transfer incomplete (%u of %u bytes).\n",
+                  static_cast<unsigned>(sent), static_cast<unsigned>(frameLength));
+  }
 }
 
 void setup() {
