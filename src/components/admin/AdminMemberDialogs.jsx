@@ -1,15 +1,28 @@
 import LoadingButton from '../LoadingButton'
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import DataTable from '../DataTable'
 import ProfileAvatar from '../ProfileAvatar'
 import { membershipState } from '../../utils/membership'
 import { Pill, memberBadge } from './AdminStatus'
 import { Modal } from './AdminDialogParts'
 import { DashboardSheetContext } from '../Dialog'
+import {
+  getMembershipPaymentMaximum,
+  MIN_MEMBERSHIP_PAYMENT_AMOUNT
+} from '../../../shared/membershipPaymentLimits.js'
 
 export default function AdminMemberDialogs({ modal, setModal, pending, error, renewals, money, date, updateMember, data, planOptionLabel, recordPayment, members, currentUser, act }) {
   // Mobile rows expose the existing record actions inside the member profile.
   const mobile = useContext(DashboardSheetContext)
+  const [paymentMemberId, setPaymentMemberId] = useState('')
+  const selectedPaymentMemberId = members.some((member) => member.id === paymentMemberId)
+    ? paymentMemberId
+    : members[0]?.id || ''
+  const selectedPaymentMember = members.find((member) => member.id === selectedPaymentMemberId)
+  const paymentMaximum = getMembershipPaymentMaximum(
+    selectedPaymentMember,
+    data.membershipPlans
+  )
   return (
     <>
       {modal?.kind === 'view' && (
@@ -202,7 +215,13 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
             <p className="form-help">Record a Cash or GCash payment already received at the gym.</p>
             <label className="field">
               Member
-              <select className="clay-in" name="memberId">
+              <select
+                className="clay-in"
+                name="memberId"
+                value={selectedPaymentMemberId}
+                onChange={(event) => setPaymentMemberId(event.target.value)}
+                required
+              >
                 {members.map((member) => (
                   <option value={member.id} key={member.id}>
                     {member.name}
@@ -216,10 +235,17 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
                 className="clay-in"
                 name="amount"
                 type="number"
-                min="0.01"
+                min={MIN_MEMBERSHIP_PAYMENT_AMOUNT}
+                max={paymentMaximum ?? undefined}
                 step="0.01"
+                disabled={!paymentMaximum}
                 required
               />
+              <small className="form-help">
+                {paymentMaximum
+                  ? `${selectedPaymentMember.plan} payment range: ${money(MIN_MEMBERSHIP_PAYMENT_AMOUNT)} to ${money(paymentMaximum)}.`
+                  : 'A valid membership price is unavailable for this member.'}
+              </small>
             </label>
             <label className="field">
               Method
@@ -229,7 +255,9 @@ export default function AdminMemberDialogs({ modal, setModal, pending, error, re
               </select>
             </label>
             <div className="ma">
-              <LoadingButton className="btn" loading={pending}>Save payment</LoadingButton>
+              <LoadingButton className="btn" loading={pending} disabled={!paymentMaximum}>
+                Save payment
+              </LoadingButton>
             </div>
           </form>
         </Modal>

@@ -11,6 +11,10 @@ import { apiRequest } from '../utils/api'
 import { REPORT_TYPES, buildReport } from '../utils/reports'
 import { downloadCsvRows } from '../utils/paymentExport'
 import RecordDeleteDialog, { RecordDeleteButton } from './RecordDeleteControls'
+import {
+  getMembershipPaymentMaximum,
+  MIN_MEMBERSHIP_PAYMENT_AMOUNT
+} from '../../shared/membershipPaymentLimits.js'
 
 const REPORT_ICONS = {
   active: 'users',
@@ -21,6 +25,9 @@ const REPORT_ICONS = {
   maintenance: 'repair'
 }
 
+const paymentMoney = (value) =>
+  new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(value)
+
 function localDateTime(value = new Date()) {
   const date = new Date(value)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -29,6 +36,12 @@ function localDateTime(value = new Date()) {
 function RecordForm({ kind, record, data, busy, onSubmit, onClose }) {
   const maintenance = kind === 'maintenance'
   const payment = kind === 'payments'
+  const [selectedMemberId, setSelectedMemberId] = useState(record?.memberId || '')
+  const selectedPaymentMemberId = record?.memberId || selectedMemberId
+  const selectedPaymentMember = data.members.find((member) => member.id === selectedPaymentMemberId)
+  const paymentMaximum = payment
+    ? getMembershipPaymentMaximum(selectedPaymentMember, data.membershipPlans, record?.plan)
+    : null
   return (
     <form className="mf" onSubmit={onSubmit}>
       <fieldset className="report-form-fields" disabled={busy}>
@@ -73,7 +86,8 @@ function RecordForm({ kind, record, data, busy, onSubmit, onClose }) {
               <select
                 className="clay-in"
                 name="memberId"
-                defaultValue={record?.memberId || ''}
+                value={selectedPaymentMemberId}
+                onChange={(event) => setSelectedMemberId(event.target.value)}
                 disabled={Boolean(record)}
                 required
                 data-autofocus
@@ -98,13 +112,19 @@ function RecordForm({ kind, record, data, busy, onSubmit, onClose }) {
                     className="clay-in"
                     type="number"
                     name="amount"
-                    min="0.01"
-                    max="100000000"
+                    min={MIN_MEMBERSHIP_PAYMENT_AMOUNT}
+                    max={paymentMaximum ?? undefined}
                     step="0.01"
                     required
                     defaultValue={record?.amount || ''}
                     placeholder="0.00"
+                    disabled={!paymentMaximum}
                   />
+                  <small className="form-help">
+                    {paymentMaximum
+                      ? `${selectedPaymentMember.plan} payment range: ${paymentMoney(MIN_MEMBERSHIP_PAYMENT_AMOUNT)} to ${paymentMoney(paymentMaximum)}.`
+                      : 'A valid membership price is unavailable for this member.'}
+                  </small>
                 </label>
                 <label className="field">
                   Payment method
@@ -140,7 +160,7 @@ function RecordForm({ kind, record, data, busy, onSubmit, onClose }) {
           <button className="btn ghost cancel-button" type="button" onClick={onClose}>
             Cancel
           </button>
-          <LoadingButton className="btn" type="submit" loading={busy}>
+          <LoadingButton className="btn" type="submit" loading={busy} disabled={payment && !paymentMaximum}>
             {record ? 'Save changes' : 'Create record'}
           </LoadingButton>
         </div>

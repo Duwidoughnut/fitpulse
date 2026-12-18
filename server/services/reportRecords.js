@@ -1,3 +1,8 @@
+import {
+  getMembershipPaymentMaximum,
+  MIN_MEMBERSHIP_PAYMENT_AMOUNT
+} from '../../shared/membershipPaymentLimits.js'
+
 export const REPORT_COLLECTIONS = {
   payments: { table: 'payments', key: 'payment_id', sections: ['accounts', 'payments'] },
   attendance: {
@@ -52,11 +57,19 @@ export function reportRecordInput(
     const amount = Number(input.amount)
     if (
       !Number.isFinite(amount) ||
-      amount <= 0 ||
-      amount > 100000000 ||
+      amount < MIN_MEMBERSHIP_PAYMENT_AMOUNT ||
       Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001
     )
-      invalid('Enter a positive amount with no more than two decimal places.')
+      invalid('Enter an amount of at least PHP 0.01 with no more than two decimal places.')
+    const maximumAmount = getMembershipPaymentMaximum(
+      member,
+      database.membershipPlans,
+      existing?.plan
+    )
+    if (maximumAmount === null)
+      invalid('The member’s current membership plan does not have a valid price.')
+    if (amount > maximumAmount)
+      invalid(`Payment cannot exceed the membership price of PHP ${maximumAmount.toFixed(2)}.`)
     const method = database.paymentMethods.find(
       (item) =>
         ['cash', 'gcash'].includes(String(input.method).toLowerCase()) &&

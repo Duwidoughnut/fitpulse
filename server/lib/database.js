@@ -56,6 +56,7 @@ function accountFromRow(row, roleById, subscription, planById) {
     emergencyContact: row.emergency_contact || '',
     role: roleName === 'member' ? 'user' : roleName,
     plan: plan?.plan_name || (roleName === 'admin' ? 'Admin access' : 'Plan not assigned'),
+    planPrice: plan?.price == null ? null : Number(plan.price),
     status: row.status || 'active',
     joined: row.created_at || null,
     membershipStart: subscription?.start_date || null,

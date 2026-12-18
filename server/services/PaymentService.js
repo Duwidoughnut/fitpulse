@@ -1,5 +1,9 @@
 
 import { randomUUID } from 'node:crypto'
+import {
+  getMembershipPaymentMaximum,
+  MIN_MEMBERSHIP_PAYMENT_AMOUNT
+} from '../../shared/membershipPaymentLimits.js'
 
 export class PaymentValidationError extends Error {
   constructor(message, status = 400) {
@@ -40,9 +44,13 @@ export class PaymentService {
       )
     }
 
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (
+      !Number.isFinite(amount) ||
+      amount < MIN_MEMBERSHIP_PAYMENT_AMOUNT ||
+      Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001
+    ) {
       throw new PaymentValidationError(
-        'A positive payment amount is required.'
+        'Enter a payment amount of at least PHP 0.01 with no more than two decimal places.'
       )
     }
 
@@ -85,6 +93,22 @@ export class PaymentService {
       throw new PaymentValidationError(
         'This member has no subscription. Renew the membership before recording a payment.',
         409
+      )
+    }
+
+    const maximumAmount = getMembershipPaymentMaximum(
+      member,
+      database.membershipPlans
+    )
+    if (maximumAmount === null) {
+      throw new PaymentValidationError(
+        'The member’s current membership plan does not have a valid price.',
+        409
+      )
+    }
+    if (amount > maximumAmount) {
+      throw new PaymentValidationError(
+        `The payment cannot exceed the ${member.plan} membership price of PHP ${maximumAmount.toFixed(2)}.`
       )
     }
 
